@@ -59,6 +59,13 @@ function base58ToBytes(base58: string): Uint8Array {
 }
 
 /**
+ * The longest base58 text of the 64 bytes of an ed25519 signature. A longer one is refused before it is decoded:
+ * {@link base58ToBytes} takes time by the square of the length, and a server is sent whatever text a caller chose.
+ * @internal
+ */
+const MAX_BASE58_SIGNATURE_LENGTH = 88;
+
+/**
  * The 16-byte signing domain that starts every Solana off-chain message: `0xff` followed by `solana offchain`.
  * @internal
  */
@@ -150,6 +157,11 @@ function normalizeSolanaPayload(payload: SolanaVerifyPayload): {
   if (rawSignature instanceof Uint8Array) {
     signatureBytes = rawSignature;
   } else {
+    if (rawSignature.length > MAX_BASE58_SIGNATURE_LENGTH) {
+      throw new SiwxVerificationError(
+        `Invalid Solana signature length: ${rawSignature.length} characters of base58 (64 bytes take ${MAX_BASE58_SIGNATURE_LENGTH} at most)`,
+      );
+    }
     signatureBytes = base58ToBytes(rawSignature);
   }
 

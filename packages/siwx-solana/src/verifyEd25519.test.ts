@@ -238,6 +238,31 @@ describe('verifyEd25519()', () => {
     expect(result.error).toContain('Invalid Solana signature length');
   });
 
+  // The decoding takes time by the square of the length: the 64 KB a sign-in request may have held a server for a third of
+  // a second, before the 64 bytes were counted. The text ends with a character base58 does not have, so an answer about
+  // the length says that nothing was decoded
+  it('refuses a signature longer than 64 bytes take in base58 without decoding it', async () => {
+    const message = buildMessage({
+      domain: 'app.tuwa.io',
+      address: 'solana:5eykt4UsFv8P8NJdTREpY1vzqKqZKvdp:9WzDXwBbmkg8ZTbNMqUxvQRAyrZzDsGYdLVL9zYtAWWM',
+      uri: 'https://app.tuwa.io',
+      version: '1',
+      chainId: 'solana:5eykt4UsFv8P8NJdTREpY1vzqKqZKvdp',
+      nonce: 'a4f3b2c1d0e5f678',
+      issuedAt: '2026-08-06T08:00:00.000Z',
+    });
+    for (const length of [89, 64_000]) {
+      const result = await verifyEd25519({ message, signature: `${'z'.repeat(length - 1)}0` });
+      expect(result).toEqual({
+        success: false,
+        error: `Invalid Solana signature length: ${length} characters of base58 (64 bytes take 88 at most)`,
+      });
+    }
+    // 88 characters may be 64 bytes: they are decoded, and the character is named
+    const result = await verifyEd25519({ message, signature: `${'z'.repeat(87)}0` });
+    expect(result.error).toContain('Invalid base58 character: "0"');
+  });
+
   it('successfully verifies a Wallet Standard solana:signIn output object', async () => {
     const keyPair = (await globalThis.crypto.subtle.generateKey('Ed25519', true, ['sign', 'verify'])) as CryptoKeyPair;
 
