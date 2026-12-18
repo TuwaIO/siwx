@@ -125,6 +125,24 @@ describe('getSiwxServerSession()', () => {
 
       expect(session).toBeNull();
     });
+
+    it('returns null when durable session expirationTime has passed despite remaining store TTL', async () => {
+      const sessionStore = new MemorySiwxSessionStore({ allowInProduction: true });
+      const record = await sessionStore.create({
+        session: {
+          ...sampleSession,
+          expirationTime: new Date(Date.now() - 60_000).toISOString(),
+        },
+        ttlSeconds: 604_800,
+      });
+
+      const session = await getSiwxServerSession({
+        cookieSource: `siwx-session-v2=${record.id}`,
+        sessionStore,
+      });
+
+      expect(session).toBeNull();
+    });
   });
 
   describe('Stateless Demo Profile (signingSecret)', () => {

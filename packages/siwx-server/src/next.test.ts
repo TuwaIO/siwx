@@ -55,6 +55,73 @@ describe('createSiwxApiHandler (Durable Profile)', () => {
       const data = await response.json();
       expect(data?.address).toBe('eip155:1:0x123');
     });
+
+    it('returns null when stored session expirationTime has passed', async () => {
+      const record = await sessionStore.create({
+        session: {
+          address: 'eip155:1:0x123',
+          chainId: 'eip155:1',
+          domain: 'tuwa.io',
+          nonce: '12345678',
+          issuedAt: new Date(Date.now() - 7200_000).toISOString(),
+          expirationTime: new Date(Date.now() - 3600_000).toISOString(),
+        },
+        ttlSeconds: 604_800,
+      });
+
+      const req = new Request('http://localhost/api/siwx/session', {
+        method: 'GET',
+        headers: { Cookie: `siwx-test-session=${record.id}` },
+      });
+      const response = await GET(req);
+      expect(response.status).toBe(200);
+      expect(await response.json()).toBeNull();
+    });
+
+    it('enforces options.policy on GET /session for stored sessions', async () => {
+      const policySessionStore = new MemorySiwxSessionStore();
+      const policyHandler = createSiwxApiHandler({
+        sessionStore: policySessionStore,
+        nonceStore: new MemorySiwxNonceStore(),
+        cookieOptions: { name: 'siwx-policy-session' },
+        policy: {
+          expectedDomain: 'app.example.com',
+          allowedChainIds: ['eip155:8453'],
+        },
+      });
+
+      const wrongDomain = await policySessionStore.create({
+        session: {
+          address: 'eip155:8453:0x123',
+          chainId: 'eip155:8453',
+          domain: 'other.example.com',
+          nonce: '12345678',
+          issuedAt: new Date().toISOString(),
+        },
+        ttlSeconds: 3600,
+      });
+      const wrongChain = await policySessionStore.create({
+        session: {
+          address: 'eip155:1:0x123',
+          chainId: 'eip155:1',
+          domain: 'app.example.com',
+          nonce: '12345678',
+          issuedAt: new Date().toISOString(),
+        },
+        ttlSeconds: 3600,
+      });
+
+      for (const id of [wrongDomain.id, wrongChain.id]) {
+        const res = await policyHandler.GET(
+          new Request('http://localhost/api/siwx/session', {
+            method: 'GET',
+            headers: { Cookie: `siwx-policy-session=${id}` },
+          }),
+        );
+        expect(res.status).toBe(200);
+        expect(await res.json()).toBeNull();
+      }
+    });
   });
 
   describe('POST /nonce', () => {
@@ -180,6 +247,45 @@ describe('createSiwxApiHandler (Durable Profile)', () => {
 
       expect((await response.json()).verificationMethod).toBe('eip1271');
       expect((await sessionStore.get(sessionId!))?.session.verificationMethod).toBe('eip1271');
+    });
+
+    it('caps stored session TTL and cookie Max-Age to session.expirationTime', async () => {
+      const validNonce = 'cap_ttl_nonce_12345';
+      await nonceStore.issue({ nonce: validNonce, ttlSeconds: 60 });
+      const expiresInSeconds = 120;
+      const expirationTime = new Date(Date.now() + expiresInSeconds * 1000).toISOString();
+
+      vi.spyOn(serverModule, 'verifySiwxPayload').mockResolvedValueOnce({
+        success: true,
+        data: {
+          nonce: validNonce,
+          address: 'eip155:1:0x123',
+          chainId: 'eip155:1' as const,
+          domain: 'tuwa.io',
+          uri: 'https://tuwa.io',
+          version: '1' as const,
+          issuedAt: new Date().toISOString(),
+          expirationTime,
+        },
+      });
+
+      const response = await POST(
+        new Request('http://localhost/api/siwx/verify', {
+          method: 'POST',
+          body: JSON.stringify({ message: 'msg', signature: 'sig' }),
+        }),
+      );
+      expect(response.status).toBe(200);
+
+      const cookieHeader = response.headers.get('Set-Cookie') ?? '';
+      const maxAge = Number(/Max-Age=(\d+)/.exec(cookieHeader)?.[1]);
+      expect(maxAge).toBeGreaterThan(0);
+      expect(maxAge).toBeLessThanOrEqual(expiresInSeconds);
+
+      const sessionId = /siwx-test-session=([^;]+)/.exec(cookieHeader)?.[1];
+      const record = await sessionStore.get(sessionId!);
+      expect(record).not.toBeNull();
+      expect(record!.expiresAt).toBeLessThanOrEqual(Date.parse(expirationTime) + 1000);
     });
   });
 
@@ -385,6 +491,34 @@ describe('createSiwxApiHandler (JWT routes)', () => {
       const response = await handler.GET(get('token', cookie));
       expect(response.status).toBe(401);
       expect((await response.json()).error).toBeTruthy();
+    }
+  });
+
+  it('returns 401 from /token when stored session violates options.policy', async () => {
+    const sessionStore = new MemorySiwxSessionStore();
+    const nonceStore = new MemorySiwxNonceStore();
+    const signingKey = await importSiwxJwtKey({ privateKey: (await generateSiwxJwtKey()).privateJwk });
+    const handler = createSiwxApiHandler({
+      sessionStore,
+      nonceStore,
+      cookieOptions: { name: 'siwx-jwt-test' },
+      policy: { expectedDomain: 'app.example.com', allowedChainIds: ['eip155:8453'] },
+      jwt: { signingKey, issuer: ISSUER },
+    });
+
+    const wrongDomain = await sessionStore.create({
+      session: { ...session, domain: 'other.example.com' },
+      ttlSeconds: 300,
+    });
+    const wrongChain = await sessionStore.create({
+      session: { ...session, chainId: 'eip155:1' },
+      ttlSeconds: 300,
+    });
+
+    for (const id of [wrongDomain.id, wrongChain.id]) {
+      const response = await handler.GET(get('token', id));
+      expect(response.status).toBe(401);
+      expect(response.headers.get('Cache-Control')).toBe('no-store');
     }
   });
 

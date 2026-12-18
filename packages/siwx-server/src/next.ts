@@ -12,6 +12,7 @@ import { createSiwxJwks } from './jwtKeys';
 import {
   createClearCookie,
   createSessionCookie,
+  isStoredSessionValid,
   issueStatelessDemoNonce,
   parseCookie,
   signStatelessDemoSession,
@@ -184,7 +185,9 @@ export function createSiwxApiHandler(options: SiwxApiHandlerOptions) {
         }
 
         const record = await options.sessionStore.get(sessionId);
-        return new Response(JSON.stringify(record?.session ?? null), {
+        // Re-check expirationTime and active policy on read so expired or newly disallowed sessions are rejected immediately.
+        const session = isStoredSessionValid(record, options.policy) ? record.session : null;
+        return new Response(JSON.stringify(session), {
           status: 200,
           headers: { 'Content-Type': 'application/json' },
         });
@@ -262,12 +265,25 @@ export function createSiwxApiHandler(options: SiwxApiHandlerOptions) {
         }
 
         const session = toSession(result.data, result.method);
-        const record = await options.sessionStore.create({ session, ttlSeconds });
+        let effectiveTtlSeconds = ttlSeconds;
+        if (session.expirationTime !== undefined) {
+          const remainingMs = Date.parse(session.expirationTime) - Date.now();
+          if (!Number.isFinite(remainingMs) || remainingMs <= 0) {
+            return new Response(JSON.stringify({ error: 'Session expired' }), {
+              status: 401,
+              headers: { 'Content-Type': 'application/json' },
+            });
+          }
+          // Cap store TTL and cookie Max-Age to the signed message's expirationTime so the session cannot outlive it.
+          effectiveTtlSeconds = Math.min(ttlSeconds, Math.ceil(remainingMs / 1000));
+        }
+
+        const record = await options.sessionStore.create({ session, ttlSeconds: effectiveTtlSeconds });
 
         const cookieHeader = createSessionCookie(record.id, {
           ...options.cookieOptions,
           name: cookieName,
-          maxAge: ttlSeconds,
+          maxAge: effectiveTtlSeconds,
         });
 
         return new Response(JSON.stringify(session), {
@@ -283,7 +299,7 @@ export function createSiwxApiHandler(options: SiwxApiHandlerOptions) {
       if (jwt && req.method === 'GET' && action === 'token') {
         const sessionId = parseCookie(req.headers.get('cookie'), cookieName);
         const record = sessionId ? await options.sessionStore.get(sessionId) : null;
-        if (!record) {
+        if (!isStoredSessionValid(record, options.policy)) {
           return new Response(JSON.stringify({ error: 'Not signed in' }), {
             status: 401,
             headers: { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' },

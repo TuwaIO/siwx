@@ -490,6 +490,45 @@ export class MemorySiwxNonceStore implements SiwxNonceStore {
 }
 
 /**
+ * Checks that a stored durable session record is not past its store expiry or the signed message's own
+ * `expirationTime`, and satisfies the active policy (`expectedDomain`, `allowedChainIds`, `requireExpirationTime`).
+ * @internal
+ */
+export function isStoredSessionValid(
+  record: SiwxSessionRecord | null | undefined,
+  policy?: import('@tuwaio/siwx-core').SiwxVerificationPolicy,
+  now: number = Date.now(),
+): record is SiwxSessionRecord {
+  if (!record?.session) return false;
+  if (record.expiresAt <= now) return false;
+
+  // Reject immediately once the signed message's expirationTime has passed, regardless of store TTL.
+  if (record.session.expirationTime !== undefined) {
+    const expiresAt = Date.parse(record.session.expirationTime);
+    if (!Number.isFinite(expiresAt) || expiresAt <= now) {
+      return false;
+    }
+  }
+
+  if (policy) {
+    if (policy.expectedDomain !== undefined) {
+      const expected = Array.isArray(policy.expectedDomain) ? policy.expectedDomain : [policy.expectedDomain];
+      if (!expected.some((d) => d.toLowerCase() === record.session.domain.toLowerCase())) {
+        return false;
+      }
+    }
+    if (!isChainIdAllowed(record.session.chainId, policy.allowedChainIds)) {
+      return false;
+    }
+    if (policy.requireExpirationTime && !record.session.expirationTime) {
+      return false;
+    }
+  }
+
+  return true;
+}
+
+/**
  * Reads the SIWX session of the current request from its session cookie. Use it in Server Actions, Route Handlers
  * or any server code instead of trusting session data sent by the client.
  *
@@ -551,23 +590,7 @@ export async function getSiwxServerSession(options: GetSiwxServerSessionOptions)
   // 1. Durable session lookup
   if (sessionStore) {
     const record = await sessionStore.get(cookieValue);
-    if (!record?.session) return null;
-
-    if (policy) {
-      if (policy.expectedDomain !== undefined) {
-        const expected = Array.isArray(policy.expectedDomain) ? policy.expectedDomain : [policy.expectedDomain];
-        if (!expected.some((d) => d.toLowerCase() === record.session.domain.toLowerCase())) {
-          return null;
-        }
-      }
-      if (!isChainIdAllowed(record.session.chainId, policy.allowedChainIds)) {
-        return null;
-      }
-      if (policy.requireExpirationTime && !record.session.expirationTime) {
-        return null;
-      }
-    }
-
+    if (!isStoredSessionValid(record, policy)) return null;
     return record.session;
   }
 
