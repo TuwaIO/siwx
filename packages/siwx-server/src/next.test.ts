@@ -1,3 +1,4 @@
+import { buildMessage } from '@tuwaio/siwx-core';
 import { describe, expect, it, vi } from 'vitest';
 
 import { verifySiwxJwt } from './jwt';
@@ -287,6 +288,41 @@ describe('createSiwxApiHandler (Durable Profile)', () => {
       expect(record).not.toBeNull();
       expect(record!.expiresAt).toBeLessThanOrEqual(Date.parse(expirationTime) + 1000);
     });
+
+    it('validates and consumes the nonce before invoking publicClient on POST /verify', async () => {
+      const localSessionStore = new MemorySiwxSessionStore();
+      const localNonceStore = new MemorySiwxNonceStore();
+      const consumeSpy = vi.spyOn(localNonceStore, 'consume');
+      const publicClientSpy = vi.fn();
+
+      const localHandler = createSiwxApiHandler({
+        sessionStore: localSessionStore,
+        nonceStore: localNonceStore,
+        policy: { expectedDomain: 'tuwa.io' },
+        verifyOptions: { publicClient: publicClientSpy },
+      });
+
+      const message = buildMessage({
+        domain: 'tuwa.io',
+        address: 'eip155:1:0x1111111111111111111111111111111111111111',
+        uri: 'https://tuwa.io',
+        version: '1',
+        chainId: 'eip155:1',
+        nonce: 'unissuednonce99',
+        issuedAt: new Date().toISOString(),
+      });
+
+      const response = await localHandler.POST(
+        new Request('http://localhost/api/siwx/verify', {
+          method: 'POST',
+          body: JSON.stringify({ message, signature: '0x1234' }),
+        }),
+      );
+
+      expect(response.status).toBe(401);
+      expect(consumeSpy).toHaveBeenCalledWith({ nonce: 'unissuednonce99' });
+      expect(publicClientSpy).not.toHaveBeenCalled();
+    });
   });
 
   describe('DELETE /session', () => {
@@ -438,6 +474,35 @@ describe('createStatelessDemoSiwxHandler (Stateless Demo Profile)', () => {
     const replay = await verify();
     expect(replay.status).toBe(401);
     expect(((await replay.json()) as { error: string }).error).toContain('Nonce replay');
+  });
+
+  it('rejects an unissued nonce before invoking publicClient on POST /verify', async () => {
+    const publicClientSpy = vi.fn();
+    const localHandler = createStatelessDemoSiwxHandler({
+      signingSecret: TEST_SECRET,
+      policy: { expectedDomain: 'tuwa.io' },
+      verifyOptions: { publicClient: publicClientSpy },
+    });
+
+    const message = buildMessage({
+      domain: 'tuwa.io',
+      address: 'eip155:1:0x1111111111111111111111111111111111111111',
+      uri: 'https://tuwa.io',
+      version: '1',
+      chainId: 'eip155:1',
+      nonce: 'unissuednonce99',
+      issuedAt: new Date().toISOString(),
+    });
+
+    const response = await localHandler.POST(
+      new Request('http://localhost/api/siwx/verify', {
+        method: 'POST',
+        body: JSON.stringify({ message, signature: '0x1234' }),
+      }),
+    );
+
+    expect(response.status).toBe(401);
+    expect(publicClientSpy).not.toHaveBeenCalled();
   });
 });
 

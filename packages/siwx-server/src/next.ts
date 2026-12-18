@@ -4,8 +4,8 @@
  * @module next
  */
 
-import type { SiwxVerificationPolicy } from '@tuwaio/siwx-core';
-import { generateNonce } from '@tuwaio/siwx-core';
+import type { ParsedSiwxMessage, SiwxVerificationPolicy } from '@tuwaio/siwx-core';
+import { generateNonce, parseMessage, validateMessage } from '@tuwaio/siwx-core';
 
 import { assertSiwxJwtSettings, signSiwxJwt, siwxJwtSubject } from './jwt';
 import { createSiwxJwks } from './jwtKeys';
@@ -243,6 +243,38 @@ export function createSiwxApiHandler(options: SiwxApiHandlerOptions) {
           signature: rawParsed.signature,
         };
 
+        let parsed: ParsedSiwxMessage | undefined;
+        try {
+          parsed = parseMessage(payload.message);
+        } catch {
+          // Unparseable messages are rejected inside verifySiwxPayload before any signature or RPC work.
+        }
+
+        let consumedNonce: string | undefined;
+        if (parsed) {
+          const validation = validateMessage(parsed, {
+            skipExpiration: options.verifyOptions?.skipExpiration,
+            policy: options.policy,
+          });
+          if (!validation.valid) {
+            return new Response(JSON.stringify({ error: `Validation failed: ${validation.errors.join(', ')}` }), {
+              status: 401,
+              headers: { 'Content-Type': 'application/json' },
+            });
+          }
+
+          // Consume the nonce before signature verification so unissued or replayed nonces cannot trigger
+          // on-chain EIP-1271 / ERC-6492 eth_call requests via verifyOptions.publicClient.
+          const nonceConsumed = await options.nonceStore.consume({ nonce: parsed.nonce });
+          if (!nonceConsumed) {
+            return new Response(JSON.stringify({ error: 'Nonce replay detected or nonce expired' }), {
+              status: 401,
+              headers: { 'Content-Type': 'application/json' },
+            });
+          }
+          consumedNonce = parsed.nonce;
+        }
+
         const result = await verifySiwxPayload(payload, {
           ...options.verifyOptions,
           policy: options.policy,
@@ -255,13 +287,15 @@ export function createSiwxApiHandler(options: SiwxApiHandlerOptions) {
           });
         }
 
-        // Atomically consume nonce
-        const nonceConsumed = await options.nonceStore.consume({ nonce: result.data.nonce });
-        if (!nonceConsumed) {
-          return new Response(JSON.stringify({ error: 'Nonce replay detected or nonce expired' }), {
-            status: 401,
-            headers: { 'Content-Type': 'application/json' },
-          });
+        // Consume nonce if it was not already consumed above (e.g. mocked verifySiwxPayload).
+        if (consumedNonce !== result.data.nonce) {
+          const nonceConsumed = await options.nonceStore.consume({ nonce: result.data.nonce });
+          if (!nonceConsumed) {
+            return new Response(JSON.stringify({ error: 'Nonce replay detected or nonce expired' }), {
+              status: 401,
+              headers: { 'Content-Type': 'application/json' },
+            });
+          }
         }
 
         const session = toSession(result.data, result.method);
@@ -510,6 +544,38 @@ export function createStatelessDemoSiwxHandler(options: StatelessDemoSiwxHandler
           signature: rawParsed.signature,
         };
 
+        let parsed: ParsedSiwxMessage | undefined;
+        try {
+          parsed = parseMessage(payload.message);
+        } catch {
+          // Unparseable messages are rejected inside verifySiwxPayload before any signature or RPC work.
+        }
+
+        let consumedNonce: string | undefined;
+        if (parsed) {
+          const validation = validateMessage(parsed, {
+            skipExpiration: options.verifyOptions?.skipExpiration,
+            policy: options.policy,
+          });
+          if (!validation.valid) {
+            return new Response(JSON.stringify({ error: `Validation failed: ${validation.errors.join(', ')}` }), {
+              status: 401,
+              headers: { 'Content-Type': 'application/json' },
+            });
+          }
+
+          // Validate and consume the stateless nonce before signature verification so unissued or replayed
+          // nonces cannot trigger on-chain EIP-1271 / ERC-6492 eth_call requests.
+          const isNonceValid = await verifyStatelessDemoNonce(parsed.nonce, options.signingSecret);
+          if (!isNonceValid || !consumeNonce(parsed.nonce)) {
+            return new Response(JSON.stringify({ error: 'Nonce replay detected or nonce expired' }), {
+              status: 401,
+              headers: { 'Content-Type': 'application/json' },
+            });
+          }
+          consumedNonce = parsed.nonce;
+        }
+
         const result = await verifySiwxPayload(payload, {
           ...options.verifyOptions,
           policy: options.policy,
@@ -522,13 +588,15 @@ export function createStatelessDemoSiwxHandler(options: StatelessDemoSiwxHandler
           });
         }
 
-        // Accept only nonces issued by /nonce that have not expired, once per handler instance
-        const isNonceValid = await verifyStatelessDemoNonce(result.data.nonce, options.signingSecret);
-        if (!isNonceValid || !consumeNonce(result.data.nonce)) {
-          return new Response(JSON.stringify({ error: 'Nonce replay detected or nonce expired' }), {
-            status: 401,
-            headers: { 'Content-Type': 'application/json' },
-          });
+        // Accept only nonces issued by /nonce that have not expired, once per handler instance.
+        if (consumedNonce !== result.data.nonce) {
+          const isNonceValid = await verifyStatelessDemoNonce(result.data.nonce, options.signingSecret);
+          if (!isNonceValid || !consumeNonce(result.data.nonce)) {
+            return new Response(JSON.stringify({ error: 'Nonce replay detected or nonce expired' }), {
+              status: 401,
+              headers: { 'Content-Type': 'application/json' },
+            });
+          }
         }
 
         const session = toSession(result.data);
