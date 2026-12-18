@@ -122,6 +122,45 @@ describe('parseMessage()', () => {
       const bad = 'app.tuwa.io wants you to sign in with your blockchain account:\n';
       expect(() => parseMessage(bad)).toThrowError(SiwxParseError);
     });
+
+    it('throws SiwxParseError on duplicate labeled fields', () => {
+      const raw = `${buildMessage(MINIMAL_FIELDS)}\nNonce: secondnonce2`;
+      expect(() => parseMessage(raw)).toThrowError(SiwxParseError);
+    });
+
+    it('throws SiwxParseError when labeled fields appear after Resources:', () => {
+      const raw = [buildMessage(FULL_FIELDS), 'URI: https://attacker.example.com', 'Nonce: secondnonce2'].join('\n');
+      expect(() => parseMessage(raw)).toThrowError(SiwxParseError);
+    });
+
+    it('throws SiwxParseError on duplicate Resources: sections', () => {
+      const raw = `${buildMessage(FULL_FIELDS)}\nResources:\n- https://app.tuwa.io/extra`;
+      expect(() => parseMessage(raw)).toThrowError(SiwxParseError);
+    });
+
+    it('throws SiwxParseError on unrecognized lines in the body', () => {
+      const raw = `${buildMessage(MINIMAL_FIELDS)}\nunrecognized trailing line`;
+      expect(() => parseMessage(raw)).toThrowError(SiwxParseError);
+    });
+
+    it('throws SiwxParseError on unknown labeled fields', () => {
+      const raw = `${buildMessage(MINIMAL_FIELDS)}\nCustom Field: injected`;
+      expect(() => parseMessage(raw)).toThrowError(SiwxParseError);
+    });
+
+    it('throws SiwxParseError when fields are out of canonical CAIP-122 order', () => {
+      const raw = [
+        'app.tuwa.io wants you to sign in with your blockchain account:',
+        'eip155:1:0xAb5801a7D398351b8bE11C439e05C5B3259aeC9B',
+        '',
+        'Nonce: abc12345',
+        'URI: https://app.tuwa.io',
+        'Version: 1',
+        'Chain ID: eip155:1',
+        'Issued At: 2026-08-06T08:00:00.000Z',
+      ].join('\n');
+      expect(() => parseMessage(raw)).toThrowError(SiwxParseError);
+    });
   });
 
   describe('domain of the header', () => {

@@ -23,6 +23,24 @@ const FIELD_REGEX = /^(?<key>[A-Za-z ]+): (?<value>.+)$/;
 const RESOURCE_REGEX = /^- (?<resource>.+)$/;
 
 /**
+ * Canonical CAIP-122 / EIP-4361 field order. Enforcing strict field uniqueness,
+ * known keys, and ordering prevents parser differentials between wallet UIs and
+ * server-side verification.
+ */
+const ORDERED_FIELD_KEYS = [
+  'URI',
+  'Version',
+  'Chain ID',
+  'Nonce',
+  'Issued At',
+  'Expiration Time',
+  'Not Before',
+  'Request ID',
+] as const;
+
+const FIELD_ORDER = new Map<string, number>(ORDERED_FIELD_KEYS.map((key, index) => [key, index]));
+
+/**
  * Parses a CAIP-122 message string (as produced by {@link buildMessage}) back into its fields.
  *
  * Pure function. It checks the message structure and the presence of the required fields (`URI`, `Version`,
@@ -84,10 +102,22 @@ export function parseMessage(message: string): ParsedSiwxMessage {
   const fields: Record<string, string> = {};
   const resources: string[] = [];
   let parsingResources = false;
+  let lastFieldOrder = -1;
 
   while (lineIndex < lines.length) {
     const line = lines[lineIndex];
     if (line === undefined) {
+      lineIndex++;
+      continue;
+    }
+
+    if (parsingResources) {
+      // Once the Resources section begins, CAIP-122 only permits "- <uri>" lines until EOF.
+      const resourceMatch = line.match(RESOURCE_REGEX);
+      if (!resourceMatch?.groups?.['resource']) {
+        throw new SiwxParseError(`Invalid resource entry in CAIP-122 message: ${JSON.stringify(line)}`);
+      }
+      resources.push(resourceMatch.groups['resource']);
       lineIndex++;
       continue;
     }
@@ -98,22 +128,25 @@ export function parseMessage(message: string): ParsedSiwxMessage {
       continue;
     }
 
-    if (parsingResources) {
-      const resourceMatch = line.match(RESOURCE_REGEX);
-      if (resourceMatch?.groups?.['resource']) {
-        resources.push(resourceMatch.groups['resource']);
-        lineIndex++;
-        continue;
-      }
-      // If a resource line doesn't match, stop parsing resources
-      parsingResources = false;
-    }
-
     const fieldMatch = line.match(FIELD_REGEX);
-    if (fieldMatch?.groups?.['key'] && fieldMatch.groups['value']) {
-      fields[fieldMatch.groups['key']] = fieldMatch.groups['value'];
+    if (!fieldMatch?.groups?.['key'] || !fieldMatch.groups['value']) {
+      throw new SiwxParseError(`Unrecognized line in CAIP-122 message: ${JSON.stringify(line)}`);
     }
 
+    const { key, value } = fieldMatch.groups;
+    const order = FIELD_ORDER.get(key);
+    if (order === undefined) {
+      throw new SiwxParseError(`Unknown field in CAIP-122 message: "${key}"`);
+    }
+    if (Object.hasOwn(fields, key)) {
+      throw new SiwxParseError(`Duplicate field in CAIP-122 message: "${key}"`);
+    }
+    if (order < lastFieldOrder) {
+      throw new SiwxParseError(`Out-of-order field in CAIP-122 message: "${key}"`);
+    }
+
+    fields[key] = value;
+    lastFieldOrder = order;
     lineIndex++;
   }
 
