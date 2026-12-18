@@ -27,8 +27,8 @@ export interface EvmVerifyOptions {
   /**
    * The client that checks smart contract wallet signatures on the chain of the message: a viem client (for example
    * from `createPublicClient`), or a function that returns the client for a chain number (see
-   * {@link EvmPublicClientSource}). A single client is used
-   * only for messages of its own chain (`client.chain.id`); a client without a `chain` is used for every chain.
+   * {@link EvmPublicClientSource}). A client is used only when its `chain.id` matches the message's chain ID; a client
+   * without a `chain` is refused to prevent cross-chain contract-wallet replay.
    * Required by {@link verifyEip1271}; without it, {@link verifyEvmSignature} only performs EIP-191 (EOA)
    * verification.
    */

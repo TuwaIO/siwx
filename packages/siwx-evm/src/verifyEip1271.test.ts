@@ -104,12 +104,34 @@ describe('verifyEip1271()', () => {
     expect(call).not.toHaveBeenCalled();
   });
 
-  it('uses a client without a chain for any chain', async () => {
-    const { client } = clientOf(undefined);
+  it('refuses a client without a chain', async () => {
+    const { client, call } = clientOf(undefined);
 
     const result = await verifyEip1271(messageOn('eip155:42161'), SIGNATURE, { publicClient: client });
 
-    expect(result.success).toBe(true);
+    expect(result.success).toBe(false);
+    expect(result.error).toContain('eip155:42161');
+    expect(call).not.toHaveBeenCalled();
+  });
+
+  it('refuses a chainless or wrong-chain client returned by a client function', async () => {
+    const chainless = clientOf(undefined);
+    const wrongChain = clientOf(1);
+
+    const resChainless = await verifyEip1271(messageOn('eip155:10'), SIGNATURE, {
+      publicClient: () => chainless.client,
+    });
+    const resWrongChain = await verifyEip1271(messageOn('eip155:10'), SIGNATURE, {
+      publicClient: () => wrongChain.client,
+    });
+
+    expect(resChainless.success).toBe(false);
+    expect(resChainless.error).toContain('eip155:10');
+    expect(chainless.call).not.toHaveBeenCalled();
+
+    expect(resWrongChain.success).toBe(false);
+    expect(resWrongChain.error).toContain('eip155:10');
+    expect(wrongChain.call).not.toHaveBeenCalled();
   });
 
   it('fails verification when publicClient is omitted', async () => {

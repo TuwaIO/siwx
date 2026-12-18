@@ -31,15 +31,17 @@ function extractEvmAddress(caip10Address: string): Address {
 }
 
 /**
- * Returns the client that checks a contract wallet on the chain of a message: the result of a client function for the
- * chain number, or a single client when its chain is that chain (or it has no chain).
+ * Returns the client that checks a contract wallet on the chain of a message: the client returned by a client function
+ * or a single client, only when its configured `chain.id` explicitly matches the message's EVM chain ID.
  * @internal
  */
 async function clientForChain(source: EvmPublicClientSource, chainId: string): Promise<EvmVerifyClient | undefined> {
   const chain = toEvmChainId(chainId);
   if (chain === undefined) return undefined;
-  if (typeof source === 'function') return source(chain);
-  return source.chain === undefined || source.chain.id === chain ? source : undefined;
+  const client = typeof source === 'function' ? await source(chain) : source;
+  // Require an explicit chain binding matching the message chainId so a chainless or mismatched client cannot
+  // verify EIP-1271 / ERC-6492 signatures across chains.
+  return client?.chain?.id === chain ? client : undefined;
 }
 
 /**
