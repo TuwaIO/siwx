@@ -93,15 +93,16 @@ describe('useSiwxSessionStore persistence', () => {
     expect(localStorage.getItem(STORAGE_KEY)).toBeNull();
   });
 
-  it('keeps the stored session when the store is reset before rehydration', async () => {
+  it('clears the stored session when reset is called before rehydration so it does not resurrect', async () => {
     storeSession(SESSION);
     const store = await loadStore();
 
     store.getState().reset();
-    expect(readStoredSession()).toEqual(SESSION);
+    expect(readStoredSession()).toBeUndefined();
 
     await store.persist.rehydrate();
-    expect(store.getState().status).toBe('authenticated');
+    expect(store.getState().status).toBe('idle');
+    expect(store.getState().session).toBeNull();
   });
 
   it('saves only an authenticated session and clears it on reset', async () => {

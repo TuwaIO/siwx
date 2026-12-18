@@ -3,11 +3,11 @@
  */
 
 import type { SiwxChainId, SiwxMessageFields, SiwxStatus } from '@tuwaio/siwx-core';
-import { buildMessage, generateNonce } from '@tuwaio/siwx-core';
+import { buildMessage, generateNonce, isSessionMatchingTarget } from '@tuwaio/siwx-core';
 import { useCallback, useEffect } from 'react';
 
 import type { SiwxClientSession } from './sessionStore';
-import { restorePersistedSession, useSiwxSessionStore } from './sessionStore';
+import { beginAuthAttempt, isCurrentAuthAttempt, restorePersistedSession, useSiwxSessionStore } from './sessionStore';
 
 /**
  * Options of `signIn` returned by {@link useSiwx}.
@@ -122,11 +122,15 @@ export function useSiwx(): UseSiwxReturn {
   const signIn = useCallback(
     async (options: UseSiwxSignInOptions) => {
       const { signer, verifier, fields, getNonce, onSuccess, onError } = options;
+      // Track attempt generation so stale results cannot overwrite a subsequent signOut() or newer signIn().
+      const attemptId = beginAuthAttempt();
 
       try {
         setBuilding();
 
         const nonce = fields.nonce ?? (getNonce ? await getNonce() : generateNonce());
+        if (!isCurrentAuthAttempt(attemptId)) return;
+
         const issuedAt = fields.issuedAt ?? new Date().toISOString();
         const expirationTime = fields.expirationTime ?? new Date(Date.now() + 24 * 60 * 60 * 1000).toISOString();
 
@@ -140,13 +144,22 @@ export function useSiwx(): UseSiwxReturn {
 
         setSigning();
         const signature = await signer(message);
+        if (!isCurrentAuthAttempt(attemptId)) return;
 
         setVerifying();
 
         const session = await verifier({ message, signature });
+        if (!isCurrentAuthAttempt(attemptId)) return;
 
         if (!session) {
           const err = 'Backend verification failed. No session returned.';
+          setError(err);
+          onError?.(err);
+          return;
+        }
+
+        if (!isSessionMatchingTarget(session, fields.address, fields.chainId)) {
+          const err = 'Verified session does not match the requested wallet address or chain.';
           setError(err);
           onError?.(err);
           return;
@@ -174,6 +187,7 @@ export function useSiwx(): UseSiwxReturn {
 
         onSuccess?.(clientSession);
       } catch (error) {
+        if (!isCurrentAuthAttempt(attemptId)) return;
         const errMessage = error instanceof Error ? error.message : String(error);
         setError(errMessage);
         onError?.(errMessage);
