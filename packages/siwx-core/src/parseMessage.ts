@@ -87,9 +87,19 @@ export function parseMessage(message: string): ParsedSiwxMessage {
   let lineIndex = 3;
   let statement: string | undefined;
 
-  // Optional statement: if next line is not a labeled field, it's the statement
-  if (lines[lineIndex] && !FIELD_REGEX.test(lines[lineIndex]!)) {
-    statement = lines[lineIndex];
+  // A statement sits between blank line 2 and a trailing blank line before `URI:`.
+  // Only skip the statement slot when line 3 is a known CAIP-122 field immediately
+  // followed by another field line (not a blank separator), so statements like
+  // "Note: Please sign in" are never discarded as field headers.
+  const candidateLine = lines[lineIndex];
+  const candidateField = candidateLine?.match(FIELD_REGEX);
+  const isKnownFieldWithoutSeparator =
+    candidateField?.groups?.['key'] !== undefined &&
+    FIELD_ORDER.has(candidateField.groups['key']) &&
+    lines[lineIndex + 1] !== '';
+
+  if (candidateLine && !isKnownFieldWithoutSeparator) {
+    statement = candidateLine;
     lineIndex++;
     // After statement, there should be a blank line
     if (lines[lineIndex] !== '') {

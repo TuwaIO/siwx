@@ -49,10 +49,12 @@ describe('validateMessage()', () => {
       }
     });
 
-    it('fails on domain containing newline', () => {
-      const result = validateMessage({ ...VALID_FIELDS, domain: 'app.tuwa.io\nevil.com' });
-      expect(result.valid).toBe(false);
-      expect(result.errors.some((e) => e.includes('domain'))).toBe(true);
+    it('fails on domain containing newline or carriage return', () => {
+      for (const domain of ['app.tuwa.io\nevil.com', 'app.tuwa.io\revil.com']) {
+        const result = validateMessage({ ...VALID_FIELDS, domain });
+        expect(result.valid, domain).toBe(false);
+        expect(result.errors.some((e) => e.includes('newline'))).toBe(true);
+      }
     });
   });
 
@@ -107,6 +109,14 @@ describe('validateMessage()', () => {
       const result = validateMessage({ ...VALID_FIELDS, uri: '' });
       expect(result.valid).toBe(false);
       expect(result.errors.some((e) => e.includes('uri'))).toBe(true);
+    });
+
+    it('fails on URI containing carriage return or newline', () => {
+      for (const uri of ['https://app.tuwa.io\revil', 'https://app.tuwa.io\nevil']) {
+        const result = validateMessage({ ...VALID_FIELDS, uri });
+        expect(result.valid, uri).toBe(false);
+        expect(result.errors.some((e) => e.includes('uri'))).toBe(true);
+      }
     });
 
     it('accepts an HTTPS URI', () => {
@@ -243,10 +253,30 @@ describe('validateMessage()', () => {
   });
 
   describe('statement validation', () => {
-    it('fails when statement contains a newline character', () => {
-      const result = validateMessage({ ...VALID_FIELDS, statement: 'Line 1\nLine 2' });
-      expect(result.valid).toBe(false);
-      expect(result.errors.some((e) => e.includes('statement'))).toBe(true);
+    it('fails when statement contains a newline or carriage return character', () => {
+      for (const statement of ['Line 1\nLine 2', 'Line 1\rLine 2', 'Line 1\r\nLine 2']) {
+        const result = validateMessage({ ...VALID_FIELDS, statement });
+        expect(result.valid, statement).toBe(false);
+        expect(result.errors.some((e) => e.includes('statement'))).toBe(true);
+      }
+    });
+  });
+
+  describe('requestId and resources line-break validation', () => {
+    it('fails when requestId contains carriage return or newline', () => {
+      for (const requestId of ['req\r1', 'req\n1']) {
+        const result = validateMessage({ ...VALID_FIELDS, requestId });
+        expect(result.valid, requestId).toBe(false);
+        expect(result.errors.some((e) => e.includes('requestId'))).toBe(true);
+      }
+    });
+
+    it('fails when any resource contains carriage return or newline', () => {
+      for (const resource of ['https://app.tuwa.io\revil', 'https://app.tuwa.io\nevil']) {
+        const result = validateMessage({ ...VALID_FIELDS, resources: [resource] });
+        expect(result.valid, resource).toBe(false);
+        expect(result.errors.some((e) => e.includes('resources'))).toBe(true);
+      }
     });
   });
 

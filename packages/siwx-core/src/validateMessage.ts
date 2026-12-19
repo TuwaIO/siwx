@@ -15,8 +15,8 @@ import type { SiwxMessageFields, SiwxValidationResult, SiwxVerificationPolicy, V
  */
 export const AUTHORITY_REGEX = /^[A-Za-z0-9\-._~%!$&'()*+,;=:@[\]]+$/;
 
-/** Regex for RFC 3986 URI validation (basic subset). */
-const URI_REGEX = /^https?:\/\/.+/;
+/** Regex for RFC 3986 URI validation (single-line HTTP(S) subset without line breaks). */
+const URI_REGEX = /^https?:\/\/[^\r\n]+$/;
 
 /** Regex for ISO 8601 datetime string validation. */
 const ISO_8601_REGEX = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(\.\d+)?(Z|[+-]\d{2}:\d{2})$/;
@@ -31,7 +31,8 @@ function validateDomain(domain: string): string | undefined {
   if (!domain || domain.trim().length === 0) {
     return 'domain must be a non-empty string.';
   }
-  if (domain.includes('\n')) {
+  // Reject both LF and CR to match buildMessage and prevent single-line field splitting.
+  if (/[\r\n]/.test(domain)) {
     return 'domain must not contain newline characters.';
   }
   if (!AUTHORITY_REGEX.test(domain)) {
@@ -48,7 +49,7 @@ function validateDomain(domain: string): string | undefined {
  * @returns An error string if invalid, or undefined if valid.
  */
 function validateAddress(address: string): string | undefined {
-  if (!parseCaip10AccountId(address)) {
+  if (/[\r\n]/.test(address) || !parseCaip10AccountId(address)) {
     return `address must be CAIP-10 compliant (namespace:chainRef:address). Got: "${address}"`;
   }
   return undefined;
@@ -331,8 +332,17 @@ export function validateMessage(fields: SiwxMessageFields, options?: ValidateMes
     if (notBeforeError) errors.push(notBeforeError);
   }
 
-  if (fields.statement && fields.statement.includes('\n')) {
+  // Reject both LF and CR across all remaining single-line fields to match buildMessage.
+  if (fields.statement && /[\r\n]/.test(fields.statement)) {
     errors.push('statement must not contain newline characters.');
+  }
+
+  if (fields.requestId && /[\r\n]/.test(fields.requestId)) {
+    errors.push('requestId must not contain newline characters.');
+  }
+
+  if (fields.resources?.some((resource) => /[\r\n]/.test(resource))) {
+    errors.push('resources must not contain newline characters.');
   }
 
   // Timing rules (future issuedAt, notBefore) apply even without a policy; the other rules only when set.

@@ -89,6 +89,17 @@ describe('parseMessage()', () => {
       const parsed = parseMessage(raw);
       expect(parsed.resources).toBeUndefined();
     });
+
+    it('preserves statements that match labeled field syntax', () => {
+      for (const statement of ['Note: Please sign in', 'Action: Confirm ownership', 'URI: Confirm sign-in']) {
+        const raw = buildMessage({ ...MINIMAL_FIELDS, statement });
+        const parsed = parseMessage(raw);
+
+        expect(parsed.statement).toBe(statement);
+        expect(parsed.uri).toBe(MINIMAL_FIELDS.uri);
+        expect(parsed.nonce).toBe(MINIMAL_FIELDS.nonce);
+      }
+    });
   });
 
   describe('error handling', () => {
