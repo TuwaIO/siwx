@@ -184,7 +184,7 @@ export interface StatelessDemoTokenPayload {
   nonce: string;
   /** `issuedAt` of the signed message. */
   issuedAt: string;
-  /** Expiry of the token: the message `expirationTime`, or the issuing time plus the token TTL. */
+  /** Expiry of the token: the message `expirationTime` (capped by the token TTL), or the issuing time plus the token TTL. */
   expirationTime?: string;
   /** Random ID of the token. */
   sessionId: string;
@@ -203,6 +203,12 @@ export interface StatelessDemoLimits {
    * @default 65536 (64 KB)
    */
   maxTransactionPayloadBytes?: number;
+  /**
+   * Maximum number of active consumed nonces tracked in memory during the 300-second nonce window. Once full,
+   * further verifications fail closed until older entries expire so replay tracking cannot grow without bound.
+   * @default 10000
+   */
+  maxUsedNonces?: number;
 }
 
 /**

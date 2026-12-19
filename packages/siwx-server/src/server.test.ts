@@ -215,6 +215,30 @@ describe('signStatelessDemoSession() and verifyStatelessDemoSession()', () => {
   it('rejects short secret (< 32 characters)', async () => {
     await expect(signStatelessDemoSession(sampleSession, 'too-short-secret')).rejects.toThrow('at least 32 characters');
   });
+
+  it('caps session.expirationTime to ttlSeconds when signing stateless demo tokens', async () => {
+    const farFutureSession: SiwxSession = {
+      ...sampleSession,
+      expirationTime: '2099-01-01T00:00:00.000Z',
+    };
+
+    const before = Date.now();
+    const token = await signStatelessDemoSession(farFutureSession, TEST_SECRET, 60);
+    const verified = await verifyStatelessDemoSession(token, TEST_SECRET, { clockSkewSeconds: 0 });
+
+    expect(verified).not.toBeNull();
+    const effectiveExpiry = Date.parse(verified!.expirationTime!);
+    expect(effectiveExpiry).toBeLessThanOrEqual(before + 65_000);
+    expect(effectiveExpiry).toBeGreaterThanOrEqual(before + 55_000);
+  });
+
+  it('preserves a shorter session.expirationTime below ttlSeconds', async () => {
+    const shortExpiry = new Date(Date.now() + 30_000).toISOString();
+    const token = await signStatelessDemoSession({ ...sampleSession, expirationTime: shortExpiry }, TEST_SECRET, 1800);
+    const verified = await verifyStatelessDemoSession(token, TEST_SECRET, { clockSkewSeconds: 0 });
+
+    expect(verified?.expirationTime).toBe(shortExpiry);
+  });
 });
 
 describe('issueStatelessDemoNonce() and verifyStatelessDemoNonce()', () => {
@@ -282,6 +306,17 @@ describe('MemorySiwxSessionStore and MemorySiwxNonceStore', () => {
     const replayConsume = await store.consume({ nonce });
     expect(replayConsume).toBe(false);
   });
+
+  it('bounds stored unconsumed nonces to maxEntries by evicting oldest entries', async () => {
+    const store = new MemorySiwxNonceStore({ maxEntries: 2 });
+    await store.issue({ nonce: 'nonce_one_12345', ttlSeconds: 60 });
+    await store.issue({ nonce: 'nonce_two_12345', ttlSeconds: 60 });
+    await store.issue({ nonce: 'nonce_three_123', ttlSeconds: 60 });
+
+    expect(await store.consume({ nonce: 'nonce_one_12345' })).toBe(false);
+    expect(await store.consume({ nonce: 'nonce_two_12345' })).toBe(true);
+    expect(await store.consume({ nonce: 'nonce_three_123' })).toBe(true);
+  });
 });
 
 describe('Cookie helpers', () => {
@@ -303,6 +338,14 @@ describe('Cookie helpers', () => {
     const clearHeader = createClearCookie({ name: 'siwx-session-v2' });
     expect(clearHeader).toContain('siwx-session-v2=');
     expect(clearHeader).toContain('Max-Age=0');
+  });
+
+  it('parses cookies separated without spaces and ignores prototype properties', () => {
+    expect(parseCookie('a=1;siwx-session-v2=tok123;b=2', 'siwx-session-v2')).toBe('tok123');
+    expect(parseCookie('a=1 ;  siwx-session-v2=tok456 ', 'siwx-session-v2')).toBe('tok456');
+    expect(parseCookie('a=1;b=2', 'toString')).toBeNull();
+    expect(parseCookie('a=1;b=2', 'constructor')).toBeNull();
+    expect(parseCookie('malformed_pair', 'malformed_pair')).toBeNull();
   });
 });
 

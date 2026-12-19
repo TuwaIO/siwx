@@ -117,8 +117,8 @@ async function getCryptoKey(secret: string): Promise<CryptoKey> {
  *
  * @param session - The verified session to sign.
  * @param secret - Server-only signing secret of at least 32 characters.
- * @param ttlSeconds - Token lifetime in seconds, used only when the session has no `expirationTime`; otherwise the
- * token expires with the message.
+ * @param ttlSeconds - Maximum token lifetime in seconds. When `session.expirationTime` is set, the token expires at
+ * the earlier of `session.expirationTime` and `now + ttlSeconds`.
  * @returns The token, formatted as `{payload}.{signature}`.
  * @throws {Error} If `secret` is shorter than 32 characters.
  */
@@ -132,7 +132,19 @@ export async function signStatelessDemoSession(
   }
 
   const now = Date.now();
-  const expiresAt = now + ttlSeconds * 1000;
+  const maxExpiresAt = now + ttlSeconds * 1000;
+  let expirationTime: string;
+  if (session.expirationTime === undefined) {
+    expirationTime = new Date(maxExpiresAt).toISOString();
+  } else {
+    const messageExpiresAt = Date.parse(session.expirationTime);
+    // Cap stateless token expiry to the server-configured TTL so a far-future message expirationTime
+    // cannot extend the token beyond ttlSeconds, while preserving shorter or already-expired timestamps.
+    expirationTime =
+      Number.isFinite(messageExpiresAt) && messageExpiresAt > maxExpiresAt
+        ? new Date(maxExpiresAt).toISOString()
+        : session.expirationTime;
+  }
   const payload: StatelessDemoTokenPayload = {
     version: 1,
     address: session.address,
@@ -140,7 +152,7 @@ export async function signStatelessDemoSession(
     domain: session.domain,
     nonce: session.nonce,
     issuedAt: session.issuedAt,
-    expirationTime: session.expirationTime ?? new Date(expiresAt).toISOString(),
+    expirationTime,
     sessionId: generateNonce(),
     mode: 'demo',
   };
@@ -370,25 +382,26 @@ export function createClearCookie(opts: CookieOptions = {}): string {
 }
 
 /**
- * Reads one cookie from a `Cookie` request header. Pairs must be separated by `"; "`; values are returned as-is,
- * without URL-decoding.
+ * Reads one cookie from a `Cookie` request header. Pairs may be separated by `;` with optional whitespace; values are
+ * returned as-is (with surrounding optional whitespace trimmed), without URL-decoding.
  *
  * @param cookieHeader - The `Cookie` header value.
  * @param name - The cookie name.
  * @returns The cookie value, or `null` when the header is empty or has no such cookie.
  */
 export function parseCookie(cookieHeader: string | null | undefined, name: string): string | null {
-  if (!cookieHeader) return null;
-  const cookies = Object.fromEntries(
-    cookieHeader
-      .split('; ')
-      .filter(Boolean)
-      .map((c) => {
-        const parts = c.split('=');
-        return [parts[0].trim(), parts.slice(1).join('=')];
-      }),
-  );
-  return cookies[name] ?? null;
+  if (!cookieHeader || !name) return null;
+  // Use a null-prototype object and Object.hasOwn so prototype keys (e.g. "toString", "constructor") never resolve.
+  const cookies: Record<string, string> = Object.create(null) as Record<string, string>;
+  for (const pair of cookieHeader.split(/;\s*/)) {
+    if (!pair) continue;
+    const separatorIndex = pair.indexOf('=');
+    if (separatorIndex <= 0) continue;
+    const key = pair.slice(0, separatorIndex).trim();
+    if (!key) continue;
+    cookies[key] = pair.slice(separatorIndex + 1).trim();
+  }
+  return Object.hasOwn(cookies, name) ? cookies[name] : null;
 }
 
 /**
@@ -456,15 +469,20 @@ export class MemorySiwxSessionStore implements SiwxSessionStore {
  * they are lost on restart and not shared between instances or serverless invocations, so a nonce issued by one
  * instance is rejected by another.
  */
+/** Default maximum number of active unconsumed nonces kept in memory by {@link MemorySiwxNonceStore}. */
+const DEFAULT_MAX_MEMORY_NONCES = 10_000;
+
 export class MemorySiwxNonceStore implements SiwxNonceStore {
   private nonces = new Map<string, number>();
+  private readonly maxEntries: number;
 
   /**
    * @param options - Store options.
    * @param options.allowInProduction - Allows the store when `NODE_ENV` is `production`.
+   * @param options.maxEntries - Maximum number of unconsumed nonces kept in memory (defaults to 10000).
    * @throws {Error} When `process.env.NODE_ENV` is `production` and `allowInProduction` is not `true`.
    */
-  constructor(options?: { allowInProduction?: boolean }) {
+  constructor(options?: { allowInProduction?: boolean; maxEntries?: number }) {
     const isProduction =
       typeof globalThis !== 'undefined' &&
       (globalThis as unknown as { process?: { env?: { NODE_ENV?: string } } }).process?.env?.NODE_ENV === 'production';
@@ -473,10 +491,23 @@ export class MemorySiwxNonceStore implements SiwxNonceStore {
         '[SIWX-SERVER] MemorySiwxNonceStore must not be used in production. Connect Redis or a durable store.',
       );
     }
+    this.maxEntries = Math.max(1, Math.floor(options?.maxEntries ?? DEFAULT_MAX_MEMORY_NONCES));
   }
 
   async issue(input: { nonce: string; ttlSeconds: number }): Promise<void> {
-    const expiresAt = Date.now() + input.ttlSeconds * 1000;
+    const now = Date.now();
+    // Bound in-memory nonce storage by pruning expired entries first and evicting the oldest unconsumed challenge if full.
+    if (this.nonces.size >= this.maxEntries) {
+      for (const [storedNonce, expiresAt] of this.nonces) {
+        if (expiresAt < now) this.nonces.delete(storedNonce);
+      }
+      while (this.nonces.size >= this.maxEntries) {
+        const oldestKey = this.nonces.keys().next().value;
+        if (oldestKey === undefined) break;
+        this.nonces.delete(oldestKey);
+      }
+    }
+    const expiresAt = now + input.ttlSeconds * 1000;
     this.nonces.set(input.nonce, expiresAt);
   }
 

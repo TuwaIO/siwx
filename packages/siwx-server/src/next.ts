@@ -35,6 +35,15 @@ import type {
  */
 /** Lifetime of the challenge nonces issued by the `/nonce` routes, in seconds. */
 const NONCE_TTL_SECONDS = 300;
+/** Default cap on in-memory consumed nonces tracked by the stateless demo handler within a nonce window. */
+const DEFAULT_MAX_DEMO_USED_NONCES = 10_000;
+/** Shared UTF-8 encoder for measuring request body byte length consistently across Node and Edge runtimes. */
+const UTF8_ENCODER = new TextEncoder();
+/** Standard JSON response headers for sensitive auth responses that must never be cached by browsers or proxies. */
+const NO_STORE_JSON_HEADERS = {
+  'Content-Type': 'application/json',
+  'Cache-Control': 'no-store',
+} as const;
 
 export interface SiwxApiHandlerOptions {
   /**
@@ -111,8 +120,8 @@ export interface StatelessDemoSiwxHandlerOptions {
   verifyOptions?: Omit<ServerVerifyOptions, 'policy'>;
 
   /**
-   * Token and cookie lifetime in seconds. Defaults to `cookieOptions.maxAge`, then to 1800 (30 minutes). A message
-   * `expirationTime`, when present, sets the token expiry instead.
+   * Maximum token and cookie lifetime in seconds. Defaults to `cookieOptions.maxAge`, then to 1800 (30 minutes).
+   * A message `expirationTime`, when present, cannot exceed this TTL.
    */
   ttlSeconds?: number;
 }
@@ -180,7 +189,7 @@ export function createSiwxApiHandler(options: SiwxApiHandlerOptions) {
         if (!sessionId) {
           return new Response(JSON.stringify(null), {
             status: 200,
-            headers: { 'Content-Type': 'application/json' },
+            headers: NO_STORE_JSON_HEADERS,
           });
         }
 
@@ -189,7 +198,7 @@ export function createSiwxApiHandler(options: SiwxApiHandlerOptions) {
         const session = isStoredSessionValid(record, options.policy) ? record.session : null;
         return new Response(JSON.stringify(session), {
           status: 200,
-          headers: { 'Content-Type': 'application/json' },
+          headers: NO_STORE_JSON_HEADERS,
         });
       }
 
@@ -199,7 +208,7 @@ export function createSiwxApiHandler(options: SiwxApiHandlerOptions) {
         await options.nonceStore.issue({ nonce, ttlSeconds: NONCE_TTL_SECONDS });
         return new Response(JSON.stringify({ nonce }), {
           status: 200,
-          headers: { 'Content-Type': 'application/json' },
+          headers: NO_STORE_JSON_HEADERS,
         });
       }
 
@@ -214,7 +223,8 @@ export function createSiwxApiHandler(options: SiwxApiHandlerOptions) {
         }
 
         const rawBody = await req.text();
-        if (rawBody.length > maxPayloadBytes) {
+        // Measure UTF-8 byte length rather than UTF-16 code units so multibyte payloads cannot bypass the byte cap.
+        if (UTF8_ENCODER.encode(rawBody).byteLength > maxPayloadBytes) {
           return new Response(JSON.stringify({ error: 'Payload Too Large' }), {
             status: 413,
             headers: { 'Content-Type': 'application/json' },
@@ -312,7 +322,12 @@ export function createSiwxApiHandler(options: SiwxApiHandlerOptions) {
           effectiveTtlSeconds = Math.min(ttlSeconds, Math.ceil(remainingMs / 1000));
         }
 
+        const previousSessionId = parseCookie(req.headers.get('cookie'), cookieName);
         const record = await options.sessionStore.create({ session, ttlSeconds: effectiveTtlSeconds });
+        // Revoke any prior session carried on the re-authenticating request so superseded session cookies cannot be reused.
+        if (previousSessionId && previousSessionId !== record.id) {
+          await options.sessionStore.revoke(previousSessionId);
+        }
 
         const cookieHeader = createSessionCookie(record.id, {
           ...options.cookieOptions,
@@ -323,7 +338,7 @@ export function createSiwxApiHandler(options: SiwxApiHandlerOptions) {
         return new Response(JSON.stringify(session), {
           status: 200,
           headers: {
-            'Content-Type': 'application/json',
+            ...NO_STORE_JSON_HEADERS,
             'Set-Cookie': cookieHeader,
           },
         });
@@ -459,8 +474,10 @@ export function createStatelessDemoSiwxHandler(options: StatelessDemoSiwxHandler
   const cookieName = options.cookieOptions?.name || 'siwx-session-v2';
   const ttlSeconds = options.ttlSeconds ?? (options.cookieOptions?.maxAge || 1800); // 30 minutes default
   const maxPayloadBytes = options.demoLimits?.maxTransactionPayloadBytes ?? 65536; // 64 KB default request boundary limit
+  const maxUsedNonces = Math.max(1, Math.floor(options.demoLimits?.maxUsedNonces ?? DEFAULT_MAX_DEMO_USED_NONCES));
 
   // Nonces accepted by this handler instance, kept until they expire. Stateless nonces are otherwise reusable.
+  // Bounded to maxUsedNonces and fail-closed when full so an attacker cannot force replay via eviction or exhaust memory.
   const usedNonces = new Map<string, number>();
   const consumeNonce = (nonce: string): boolean => {
     const now = Date.now();
@@ -468,6 +485,7 @@ export function createStatelessDemoSiwxHandler(options: StatelessDemoSiwxHandler
       if (expiresAt < now) usedNonces.delete(usedNonce);
     }
     if (usedNonces.has(nonce)) return false;
+    if (usedNonces.size >= maxUsedNonces) return false;
     usedNonces.set(nonce, now + NONCE_TTL_SECONDS * 1000);
     return true;
   };
@@ -484,14 +502,14 @@ export function createStatelessDemoSiwxHandler(options: StatelessDemoSiwxHandler
         if (!token) {
           return new Response(JSON.stringify(null), {
             status: 200,
-            headers: { 'Content-Type': 'application/json' },
+            headers: NO_STORE_JSON_HEADERS,
           });
         }
 
         const session = await verifyStatelessDemoSession(token, options.signingSecret, options.policy);
         return new Response(JSON.stringify(session), {
           status: 200,
-          headers: { 'Content-Type': 'application/json' },
+          headers: NO_STORE_JSON_HEADERS,
         });
       }
 
@@ -500,7 +518,7 @@ export function createStatelessDemoSiwxHandler(options: StatelessDemoSiwxHandler
         const nonce = await issueStatelessDemoNonce(options.signingSecret, NONCE_TTL_SECONDS);
         return new Response(JSON.stringify({ nonce }), {
           status: 200,
-          headers: { 'Content-Type': 'application/json' },
+          headers: NO_STORE_JSON_HEADERS,
         });
       }
 
@@ -515,7 +533,8 @@ export function createStatelessDemoSiwxHandler(options: StatelessDemoSiwxHandler
         }
 
         const rawBody = await req.text();
-        if (rawBody.length > maxPayloadBytes) {
+        // Measure UTF-8 byte length rather than UTF-16 code units so multibyte payloads cannot bypass the byte cap.
+        if (UTF8_ENCODER.encode(rawBody).byteLength > maxPayloadBytes) {
           return new Response(JSON.stringify({ error: 'Payload Too Large' }), {
             status: 413,
             headers: { 'Content-Type': 'application/json' },
@@ -600,18 +619,31 @@ export function createStatelessDemoSiwxHandler(options: StatelessDemoSiwxHandler
         }
 
         const session = toSession(result.data);
-        const signedToken = await signStatelessDemoSession(session, options.signingSecret, ttlSeconds);
+        let effectiveTtlSeconds = ttlSeconds;
+        if (session.expirationTime !== undefined) {
+          const remainingMs = Date.parse(session.expirationTime) - Date.now();
+          if (!Number.isFinite(remainingMs) || remainingMs <= 0) {
+            return new Response(JSON.stringify({ error: 'Session expired' }), {
+              status: 401,
+              headers: { 'Content-Type': 'application/json' },
+            });
+          }
+          // Cap token and cookie lifetime to the earlier of session.expirationTime and ttlSeconds.
+          effectiveTtlSeconds = Math.min(ttlSeconds, Math.ceil(remainingMs / 1000));
+        }
+
+        const signedToken = await signStatelessDemoSession(session, options.signingSecret, effectiveTtlSeconds);
 
         const cookieHeader = createSessionCookie(signedToken, {
           ...options.cookieOptions,
           name: cookieName,
-          maxAge: ttlSeconds,
+          maxAge: effectiveTtlSeconds,
         });
 
         return new Response(JSON.stringify(session), {
           status: 200,
           headers: {
-            'Content-Type': 'application/json',
+            ...NO_STORE_JSON_HEADERS,
             'Set-Cookie': cookieHeader,
           },
         });
