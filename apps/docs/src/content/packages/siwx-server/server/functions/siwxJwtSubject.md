@@ -2,7 +2,7 @@
 
 > **siwxJwtSubject**(`session`, `subjectId?`): `string`
 
-Defined in: siwx-server/src/jwt.ts:61
+Defined in: [siwx-server/src/jwt.ts:61](https://github.com/TuwaIO/siwx/blob/main/packages/siwx-server/src/jwt.ts#L61)
 
 Returns the default `sub` of the JWT of a session: a stable ID of the user for the service that receives the token.
 

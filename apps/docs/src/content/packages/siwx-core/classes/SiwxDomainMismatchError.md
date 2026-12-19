@@ -1,6 +1,6 @@
 # SiwxDomainMismatchError
 
-Defined in: errors.ts:142
+Defined in: [errors.ts:142](https://github.com/TuwaIO/siwx/blob/main/packages/siwx-core/src/errors.ts#L142)
 
 Policy violation: the message `domain` is not one of the expected domains. Code: `SIWX_DOMAIN_MISMATCH`.
 Not thrown by SIWX itself; see [SiwxPolicyViolationError](/packages/siwx-core/classes/SiwxPolicyViolationError.md).
@@ -15,7 +15,7 @@ Not thrown by SIWX itself; see [SiwxPolicyViolationError](/packages/siwx-core/cl
 
 > **new SiwxDomainMismatchError**(`expected`, `received`): `SiwxDomainMismatchError`
 
-Defined in: errors.ts:147
+Defined in: [errors.ts:147](https://github.com/TuwaIO/siwx/blob/main/packages/siwx-core/src/errors.ts#L147)
 
 #### Parameters
 
@@ -45,7 +45,7 @@ The `domain` found in the message.
 
 > `readonly` **code**: `string` = `'SIWX_ERROR'`
 
-Defined in: errors.ts:18
+Defined in: [errors.ts:18](https://github.com/TuwaIO/siwx/blob/main/packages/siwx-core/src/errors.ts#L18)
 
 Machine-readable error code, for example `SIWX_PARSE_ERROR`. Each subclass passes its own code;
 `SIWX_ERROR` is used only by the base class.
@@ -60,7 +60,7 @@ Machine-readable error code, for example `SIWX_PARSE_ERROR`. Each subclass passe
 
 > `readonly` **expected**: `string` \| `string`[]
 
-Defined in: errors.ts:148
+Defined in: [errors.ts:148](https://github.com/TuwaIO/siwx/blob/main/packages/siwx-core/src/errors.ts#L148)
 
 The expected domain or domains.
 
@@ -70,6 +70,6 @@ The expected domain or domains.
 
 > `readonly` **received**: `string`
 
-Defined in: errors.ts:149
+Defined in: [errors.ts:149](https://github.com/TuwaIO/siwx/blob/main/packages/siwx-core/src/errors.ts#L149)
 
 The `domain` found in the message.

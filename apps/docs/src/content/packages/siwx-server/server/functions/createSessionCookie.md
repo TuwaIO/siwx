@@ -2,7 +2,7 @@
 
 > **createSessionCookie**(`value`, `opts?`): `string`
 
-Defined in: siwx-server/src/server.ts:351
+Defined in: [siwx-server/src/server.ts:351](https://github.com/TuwaIO/siwx/blob/main/packages/siwx-server/src/server.ts#L351)
 
 Formats a `Set-Cookie` header value for the session cookie: `HttpOnly`, `Secure` and `SameSite=Strict` by
 default.

@@ -2,7 +2,7 @@
 
 > **SolanaSiwxMessageFormat** = `SolanaMessageFormat`
 
-Defined in: signer.ts:28
+Defined in: [signer.ts:28](https://github.com/TuwaIO/siwx/blob/main/packages/siwx-solana/src/signer.ts#L28)
 
 How [createSolanaSiwxSigner](/packages/siwx-solana/functions/createSolanaSiwxSigner.md) has the wallet sign the message:
 

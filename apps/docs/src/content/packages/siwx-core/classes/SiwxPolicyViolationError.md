@@ -1,6 +1,6 @@
 # SiwxPolicyViolationError
 
-Defined in: errors.ts:127
+Defined in: [errors.ts:127](https://github.com/TuwaIO/siwx/blob/main/packages/siwx-core/src/errors.ts#L127)
 
 Base class of the policy violation errors. Code: `SIWX_POLICY_VIOLATION`, or a specific code set by a subclass.
 
@@ -27,7 +27,7 @@ its subclasses. They are provided for applications that want to throw typed erro
 
 > **new SiwxPolicyViolationError**(`message`, `code?`): `SiwxPolicyViolationError`
 
-Defined in: errors.ts:132
+Defined in: [errors.ts:132](https://github.com/TuwaIO/siwx/blob/main/packages/siwx-core/src/errors.ts#L132)
 
 #### Parameters
 
@@ -57,7 +57,7 @@ Machine-readable error code. Defaults to `SIWX_POLICY_VIOLATION`.
 
 > `readonly` **code**: `string` = `'SIWX_ERROR'`
 
-Defined in: errors.ts:18
+Defined in: [errors.ts:18](https://github.com/TuwaIO/siwx/blob/main/packages/siwx-core/src/errors.ts#L18)
 
 Machine-readable error code, for example `SIWX_PARSE_ERROR`. Each subclass passes its own code;
 `SIWX_ERROR` is used only by the base class.

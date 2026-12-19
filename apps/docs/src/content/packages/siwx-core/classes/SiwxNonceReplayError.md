@@ -1,6 +1,6 @@
 # SiwxNonceReplayError
 
-Defined in: errors.ts:95
+Defined in: [errors.ts:95](https://github.com/TuwaIO/siwx/blob/main/packages/siwx-core/src/errors.ts#L95)
 
 Signals that the message nonce has already been used. Code: `SIWX_NONCE_REPLAY`.
 
@@ -17,7 +17,7 @@ its message in the result.
 
 > **new SiwxNonceReplayError**(`nonce`): `SiwxNonceReplayError`
 
-Defined in: errors.ts:99
+Defined in: [errors.ts:99](https://github.com/TuwaIO/siwx/blob/main/packages/siwx-core/src/errors.ts#L99)
 
 #### Parameters
 
@@ -41,7 +41,7 @@ The nonce that was detected as replayed.
 
 > `readonly` **code**: `string` = `'SIWX_ERROR'`
 
-Defined in: errors.ts:18
+Defined in: [errors.ts:18](https://github.com/TuwaIO/siwx/blob/main/packages/siwx-core/src/errors.ts#L18)
 
 Machine-readable error code, for example `SIWX_PARSE_ERROR`. Each subclass passes its own code;
 `SIWX_ERROR` is used only by the base class.
@@ -56,6 +56,6 @@ Machine-readable error code, for example `SIWX_PARSE_ERROR`. Each subclass passe
 
 > `readonly` **nonce**: `string`
 
-Defined in: errors.ts:99
+Defined in: [errors.ts:99](https://github.com/TuwaIO/siwx/blob/main/packages/siwx-core/src/errors.ts#L99)
 
 The nonce that was detected as replayed.

@@ -73,7 +73,7 @@
     "zustand": ">=5.0.0"
   },
   "devDependencies": {
-    "@tuwaio/orbit-core": "^0.6.2",
+    "@tuwaio/orbit-core": "1.0.0-feat-payments-alpha.2.ec683c3",
     "@tuwaio/siwx-core": "workspace:*",
     "@types/react": "^19.3.0",
     "immer": "^11.2.10",

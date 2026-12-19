@@ -2,7 +2,7 @@
 
 > **createSiwxJwks**(`keys`): [`SiwxJwks`](/packages/siwx-server/server/interfaces/SiwxJwks.md)
 
-Defined in: siwx-server/src/jwtKeys.ts:150
+Defined in: [siwx-server/src/jwtKeys.ts:150](https://github.com/TuwaIO/siwx/blob/main/packages/siwx-server/src/jwtKeys.ts#L150)
 
 Builds the JWKS to publish: the public JWK of every key, in order, without duplicate `kid`s. Pass the current
 signing key first and the keys it replaced after it, so tokens signed before a rotation keep verifying until they

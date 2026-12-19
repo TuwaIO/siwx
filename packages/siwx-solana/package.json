@@ -75,8 +75,8 @@
   },
   "devDependencies": {
     "@solana/kit": "^8.6.0",
-    "@tuwaio/orbit-core": "^0.6.2",
-    "@tuwaio/orbit-solana": "^0.8.0",
+    "@tuwaio/orbit-core": "1.0.0-feat-payments-alpha.2.ec683c3",
+    "@tuwaio/orbit-solana": "1.0.0-feat-payments-alpha.2.ec683c3",
     "@tuwaio/siwx-core": "workspace:*",
     "@wallet-standard/base": "^1.1.1",
     "tsup": "^9.0.0",

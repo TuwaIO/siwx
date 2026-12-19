@@ -2,7 +2,7 @@
 
 > **normalizeSolanaChainId**(`chainId`): `string`
 
-Defined in: solanaChainId.ts:22
+Defined in: [solanaChainId.ts:22](https://github.com/TuwaIO/siwx/blob/main/packages/siwx-core/src/solanaChainId.ts#L22)
 
 Returns the CAIP-2 chain ID of a public Solana cluster in the form CAIP-30 requires, the genesis hash. Wallet Standard
 names (`solana:mainnet`, `solana:devnet`, `solana:testnet`), `solana:mainnet-beta` and the testnet ID from before the

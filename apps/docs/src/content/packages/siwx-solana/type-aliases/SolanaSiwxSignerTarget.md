@@ -2,7 +2,7 @@
 
 > **SolanaSiwxSignerTarget** = [`SolanaWalletStandardSignerTarget`](/packages/siwx-solana/interfaces/SolanaWalletStandardSignerTarget.md) \| `MessageModifyingSigner` \| [`SolanaLegacyMessageSigner`](/packages/siwx-solana/interfaces/SolanaLegacyMessageSigner.md) \| [`SolanaWalletAdapterSignerTarget`](/packages/siwx-solana/type-aliases/SolanaWalletAdapterSignerTarget.md)
 
-Defined in: signer.ts:88
+Defined in: [signer.ts:88](https://github.com/TuwaIO/siwx/blob/main/packages/siwx-solana/src/signer.ts#L88)
 
 What [createSolanaSiwxSigner](/packages/siwx-solana/functions/createSolanaSiwxSigner.md) can sign with:
 

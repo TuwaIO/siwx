@@ -2,7 +2,7 @@
 
 > **importSiwxJwtKey**(`params`): `Promise`\<[`SiwxJwtKey`](/packages/siwx-server/server/interfaces/SiwxJwtKey.md)\>
 
-Defined in: siwx-server/src/jwtKeys.ts:121
+Defined in: [siwx-server/src/jwtKeys.ts:121](https://github.com/TuwaIO/siwx/blob/main/packages/siwx-server/src/jwtKeys.ts#L121)
 
 Imports the private key that signs the JWTs of SIWX sessions.
 

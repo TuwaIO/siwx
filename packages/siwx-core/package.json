@@ -70,7 +70,7 @@
     "@tuwaio/orbit-core": ">=0.6.1"
   },
   "devDependencies": {
-    "@tuwaio/orbit-core": "^0.6.2",
+    "@tuwaio/orbit-core": "1.0.0-feat-payments-alpha.2.ec683c3",
     "tsup": "^9.0.0",
     "typescript": "6.0.3"
   }

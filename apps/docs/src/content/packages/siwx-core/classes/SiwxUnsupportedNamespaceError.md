@@ -1,6 +1,6 @@
 # SiwxUnsupportedNamespaceError
 
-Defined in: errors.ts:111
+Defined in: [errors.ts:111](https://github.com/TuwaIO/siwx/blob/main/packages/siwx-core/src/errors.ts#L111)
 
 Signals a CAIP-2 namespace that is not supported (anything other than `eip155` and `solana`), or not supported
 by the verifier that received the message. Code: `SIWX_UNSUPPORTED_NAMESPACE`.
@@ -17,7 +17,7 @@ The chain verifiers and `verifySiwxPayload` raise it internally and report it th
 
 > **new SiwxUnsupportedNamespaceError**(`namespace`): `SiwxUnsupportedNamespaceError`
 
-Defined in: errors.ts:115
+Defined in: [errors.ts:115](https://github.com/TuwaIO/siwx/blob/main/packages/siwx-core/src/errors.ts#L115)
 
 #### Parameters
 
@@ -41,7 +41,7 @@ The namespace extracted from the message `chainId`.
 
 > `readonly` **code**: `string` = `'SIWX_ERROR'`
 
-Defined in: errors.ts:18
+Defined in: [errors.ts:18](https://github.com/TuwaIO/siwx/blob/main/packages/siwx-core/src/errors.ts#L18)
 
 Machine-readable error code, for example `SIWX_PARSE_ERROR`. Each subclass passes its own code;
 `SIWX_ERROR` is used only by the base class.
@@ -56,6 +56,6 @@ Machine-readable error code, for example `SIWX_PARSE_ERROR`. Each subclass passe
 
 > `readonly` **namespace**: `string`
 
-Defined in: errors.ts:115
+Defined in: [errors.ts:115](https://github.com/TuwaIO/siwx/blob/main/packages/siwx-core/src/errors.ts#L115)
 
 The namespace extracted from the message `chainId`.

@@ -93,7 +93,7 @@
     }
   },
   "devDependencies": {
-    "@tuwaio/orbit-core": "^0.6.2",
+    "@tuwaio/orbit-core": "1.0.0-feat-payments-alpha.2.ec683c3",
     "@tuwaio/siwx-core": "workspace:*",
     "@tuwaio/siwx-evm": "workspace:*",
     "@tuwaio/siwx-solana": "workspace:*",

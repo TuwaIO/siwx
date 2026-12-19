@@ -1,6 +1,6 @@
 # MemorySiwxNonceStore
 
-Defined in: siwx-server/src/server.ts:483
+Defined in: [siwx-server/src/server.ts:483](https://github.com/TuwaIO/siwx/blob/main/packages/siwx-server/src/server.ts#L483)
 
 Storage contract for single-use challenge nonces, used by `createSiwxApiHandler`. Implementations must be shared
 by every server instance and `consume` must be atomic (for example Redis `GETDEL`).
@@ -16,7 +16,7 @@ by every server instance and `consume` must be atomic (for example Redis `GETDEL
 
 > **new MemorySiwxNonceStore**(`options?`): `MemorySiwxNonceStore`
 
-Defined in: siwx-server/src/server.ts:493
+Defined in: [siwx-server/src/server.ts:493](https://github.com/TuwaIO/siwx/blob/main/packages/siwx-server/src/server.ts#L493)
 
 #### Parameters
 
@@ -50,7 +50,7 @@ When `process.env.NODE_ENV` is `production` and `allowInProduction` is not `true
 
 > **consume**(`input`): `Promise`\<`boolean`\>
 
-Defined in: siwx-server/src/server.ts:527
+Defined in: [siwx-server/src/server.ts:527](https://github.com/TuwaIO/siwx/blob/main/packages/siwx-server/src/server.ts#L527)
 
 Atomically removes a nonce, so that each nonce is accepted once.
 
@@ -82,7 +82,7 @@ The nonce string to consume.
 
 > **issue**(`input`): `Promise`\<`void`\>
 
-Defined in: siwx-server/src/server.ts:510
+Defined in: [siwx-server/src/server.ts:510](https://github.com/TuwaIO/siwx/blob/main/packages/siwx-server/src/server.ts#L510)
 
 Stores a newly issued nonce.
 

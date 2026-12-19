@@ -1,6 +1,6 @@
 # SiwxJwtKey
 
-Defined in: siwx-server/src/types.ts:333
+Defined in: [siwx-server/src/types.ts:333](https://github.com/TuwaIO/siwx/blob/main/packages/siwx-server/src/types.ts#L333)
 
 A JWT signing key, created by `importSiwxJwtKey`.
 
@@ -10,7 +10,7 @@ A JWT signing key, created by `importSiwxJwtKey`.
 
 > **alg**: [`SiwxJwtAlgorithm`](/packages/siwx-server/server/type-aliases/SiwxJwtAlgorithm.md)
 
-Defined in: siwx-server/src/types.ts:335
+Defined in: [siwx-server/src/types.ts:335](https://github.com/TuwaIO/siwx/blob/main/packages/siwx-server/src/types.ts#L335)
 
 The algorithm the key signs with.
 
@@ -20,7 +20,7 @@ The algorithm the key signs with.
 
 > **kid**: `string`
 
-Defined in: siwx-server/src/types.ts:337
+Defined in: [siwx-server/src/types.ts:337](https://github.com/TuwaIO/siwx/blob/main/packages/siwx-server/src/types.ts#L337)
 
 Key ID: the RFC 7638 thumbprint of the key.
 
@@ -30,7 +30,7 @@ Key ID: the RFC 7638 thumbprint of the key.
 
 > **privateKey**: `CryptoKey`
 
-Defined in: siwx-server/src/types.ts:339
+Defined in: [siwx-server/src/types.ts:339](https://github.com/TuwaIO/siwx/blob/main/packages/siwx-server/src/types.ts#L339)
 
 The private key. Not extractable, usable only to sign.
 
@@ -40,6 +40,6 @@ The private key. Not extractable, usable only to sign.
 
 > **publicJwk**: [`SiwxPublicJwk`](/packages/siwx-server/server/interfaces/SiwxPublicJwk.md)
 
-Defined in: siwx-server/src/types.ts:341
+Defined in: [siwx-server/src/types.ts:341](https://github.com/TuwaIO/siwx/blob/main/packages/siwx-server/src/types.ts#L341)
 
 The public key to publish in the JWKS.

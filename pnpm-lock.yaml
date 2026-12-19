@@ -251,7 +251,7 @@ importers:
     dependencies:
       '@tuwaio/docs-ui':
         specifier: ^0.12.3
-        version: 0.12.3(95c4d702e784b4641bc79bf563d3e93b)
+        version: 0.12.3(94072235246d25ce06a5c877805c1c04)
       framer-motion:
         specifier: ^14.14.0
         version: 14.14.0(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
@@ -299,8 +299,8 @@ importers:
   packages/siwx-core:
     devDependencies:
       '@tuwaio/orbit-core':
-        specifier: ^0.6.2
-        version: 0.6.2
+        specifier: 1.0.0-feat-payments-alpha.2.ec683c3
+        version: 1.0.0-feat-payments-alpha.2.ec683c3
       tsup:
         specifier: ^9.0.0
         version: 9.0.0(jiti@2.7.0)(postcss@8.5.32)(typescript@6.0.3)(yaml@2.9.1)
@@ -311,8 +311,8 @@ importers:
   packages/siwx-evm:
     devDependencies:
       '@tuwaio/orbit-core':
-        specifier: ^0.6.2
-        version: 0.6.2
+        specifier: 1.0.0-feat-payments-alpha.2.ec683c3
+        version: 1.0.0-feat-payments-alpha.2.ec683c3
       '@tuwaio/siwx-core':
         specifier: workspace:*
         version: link:../siwx-core
@@ -332,8 +332,8 @@ importers:
   packages/siwx-react:
     devDependencies:
       '@tuwaio/orbit-core':
-        specifier: ^0.6.2
-        version: 0.6.2
+        specifier: 1.0.0-feat-payments-alpha.2.ec683c3
+        version: 1.0.0-feat-payments-alpha.2.ec683c3
       '@tuwaio/siwx-core':
         specifier: workspace:*
         version: link:../siwx-core
@@ -359,8 +359,8 @@ importers:
   packages/siwx-server:
     devDependencies:
       '@tuwaio/orbit-core':
-        specifier: ^0.6.2
-        version: 0.6.2
+        specifier: 1.0.0-feat-payments-alpha.2.ec683c3
+        version: 1.0.0-feat-payments-alpha.2.ec683c3
       '@tuwaio/siwx-core':
         specifier: workspace:*
         version: link:../siwx-core
@@ -386,11 +386,11 @@ importers:
         specifier: ^8.6.0
         version: 8.6.0(typescript@6.0.3)
       '@tuwaio/orbit-core':
-        specifier: ^0.6.2
-        version: 0.6.2
+        specifier: 1.0.0-feat-payments-alpha.2.ec683c3
+        version: 1.0.0-feat-payments-alpha.2.ec683c3
       '@tuwaio/orbit-solana':
-        specifier: ^0.8.0
-        version: 0.8.0(@solana/kit@8.6.0(typescript@6.0.3))(@tuwaio/orbit-core@0.6.2)
+        specifier: 1.0.0-feat-payments-alpha.2.ec683c3
+        version: 1.0.0-feat-payments-alpha.2.ec683c3(@solana/kit@8.6.0(typescript@6.0.3))(@tuwaio/orbit-core@1.0.0-feat-payments-alpha.2.ec683c3)
       '@tuwaio/siwx-core':
         specifier: workspace:*
         version: link:../siwx-core
@@ -2397,11 +2397,13 @@ packages:
     peerDependencies:
       react: '>=19.2.3'
 
-  '@tuwaio/orbit-core@0.6.2':
-    resolution: {integrity: sha512-MCMNhb7pord74+TvZTWKzlWklifM0rcC70o/dgHZrvjYdMNEPFqWn6QnTQN3iGshKoFl9cBKF9rrB5oQMN7sRw==}
+  '@tuwaio/orbit-core@1.0.0-feat-payments-alpha.2.ec683c3':
+    resolution: {integrity: sha512-y8hcfKG5FUBapNa2hca1JeYVHvX790oAO7oSbEsdQX9VAdVn4h+6jvp6FXY5yENus544CVf22wxwzm30s7DVxg==}
+    engines: {node: '>=22'}
 
-  '@tuwaio/orbit-solana@0.8.0':
-    resolution: {integrity: sha512-pveQi8vxlFiVwii8fJtgbBhIzVju8Gaw+NEBtenFl9G6fTgH5INTFTK82sCt2WH7Rb1MsqqAC1SVywy+hcFV6w==}
+  '@tuwaio/orbit-solana@1.0.0-feat-payments-alpha.2.ec683c3':
+    resolution: {integrity: sha512-lLxO5h464t0ZJBd6O23XEVF+zqqkipLo1QeBkKSdVhV5IAMIJX3O8LGZnNcvUBwj3sasJ8FsL2Z3ml4/jR32iQ==}
+    engines: {node: '>=22'}
     peerDependencies:
       '@solana/kit': '>=6'
       '@tuwaio/orbit-core': '>=0.4'
@@ -7950,9 +7952,9 @@ snapshots:
       path-browserify: 1.0.1
       tinyglobby: 0.2.17
 
-  '@tuwaio/docs-ui@0.12.3(95c4d702e784b4641bc79bf563d3e93b)':
+  '@tuwaio/docs-ui@0.12.3(94072235246d25ce06a5c877805c1c04)':
     dependencies:
-      '@tuwaio/nova-core': 0.15.3(@heroicons/react@2.2.0(react@19.3.1))(@radix-ui/react-dialog@1.3.1(@types/react-dom@19.3.0(@types/react@19.3.0))(@types/react@19.3.0)(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(@tuwaio/orbit-core@0.6.2)(@web3icons/common@0.11.53)(@web3icons/react@4.1.24(react@19.3.1))(clsx@2.1.1)(framer-motion@14.14.0(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(react@19.3.1)(tailwind-merge@3.7.0)
+      '@tuwaio/nova-core': 0.15.3(@heroicons/react@2.2.0(react@19.3.1))(@radix-ui/react-dialog@1.3.1(@types/react-dom@19.3.0(@types/react@19.3.0))(@types/react@19.3.0)(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(@tuwaio/orbit-core@1.0.0-feat-payments-alpha.2.ec683c3)(@web3icons/common@0.11.53)(@web3icons/react@4.1.24(react@19.3.1))(clsx@2.1.1)(framer-motion@14.14.0(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(react@19.3.1)(tailwind-merge@3.7.0)
       '@tuwaio/nova-icons': 0.1.3(react@19.3.1)
       clsx: 2.1.1
       html-react-parser: 6.1.9(@types/react@19.3.0)(react@19.3.1)
@@ -7971,11 +7973,11 @@ snapshots:
       - '@web3icons/react'
       - framer-motion
 
-  '@tuwaio/nova-core@0.15.3(@heroicons/react@2.2.0(react@19.3.1))(@radix-ui/react-dialog@1.3.1(@types/react-dom@19.3.0(@types/react@19.3.0))(@types/react@19.3.0)(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(@tuwaio/orbit-core@0.6.2)(@web3icons/common@0.11.53)(@web3icons/react@4.1.24(react@19.3.1))(clsx@2.1.1)(framer-motion@14.14.0(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(react@19.3.1)(tailwind-merge@3.7.0)':
+  '@tuwaio/nova-core@0.15.3(@heroicons/react@2.2.0(react@19.3.1))(@radix-ui/react-dialog@1.3.1(@types/react-dom@19.3.0(@types/react@19.3.0))(@types/react@19.3.0)(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(@tuwaio/orbit-core@1.0.0-feat-payments-alpha.2.ec683c3)(@web3icons/common@0.11.53)(@web3icons/react@4.1.24(react@19.3.1))(clsx@2.1.1)(framer-motion@14.14.0(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(react@19.3.1)(tailwind-merge@3.7.0)':
     dependencies:
       '@radix-ui/react-dialog': 1.3.1(@types/react-dom@19.3.0(@types/react@19.3.0))(@types/react@19.3.0)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
       '@tuwaio/nova-icons': 0.1.3(react@19.3.1)
-      '@tuwaio/orbit-core': 0.6.2
+      '@tuwaio/orbit-core': 1.0.0-feat-payments-alpha.2.ec683c3
       '@web3icons/common': 0.11.53
       '@web3icons/react': 4.1.24(react@19.3.1)
       clsx: 2.1.1
@@ -7989,12 +7991,12 @@ snapshots:
     dependencies:
       react: 19.3.1
 
-  '@tuwaio/orbit-core@0.6.2': {}
+  '@tuwaio/orbit-core@1.0.0-feat-payments-alpha.2.ec683c3': {}
 
-  '@tuwaio/orbit-solana@0.8.0(@solana/kit@8.6.0(typescript@6.0.3))(@tuwaio/orbit-core@0.6.2)':
+  '@tuwaio/orbit-solana@1.0.0-feat-payments-alpha.2.ec683c3(@solana/kit@8.6.0(typescript@6.0.3))(@tuwaio/orbit-core@1.0.0-feat-payments-alpha.2.ec683c3)':
     dependencies:
       '@solana/kit': 8.6.0(typescript@6.0.3)
-      '@tuwaio/orbit-core': 0.6.2
+      '@tuwaio/orbit-core': 1.0.0-feat-payments-alpha.2.ec683c3
 
   '@types/aria-query@5.0.4': {}
 

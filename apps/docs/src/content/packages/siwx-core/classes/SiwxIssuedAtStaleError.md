@@ -1,6 +1,6 @@
 # SiwxIssuedAtStaleError
 
-Defined in: errors.ts:198
+Defined in: [errors.ts:198](https://github.com/TuwaIO/siwx/blob/main/packages/siwx-core/src/errors.ts#L198)
 
 Policy violation: the message `issuedAt` is older than the allowed maximum age. Code: `SIWX_ISSUED_AT_STALE`.
 Not thrown by SIWX itself; see [SiwxPolicyViolationError](/packages/siwx-core/classes/SiwxPolicyViolationError.md).
@@ -15,7 +15,7 @@ Not thrown by SIWX itself; see [SiwxPolicyViolationError](/packages/siwx-core/cl
 
 > **new SiwxIssuedAtStaleError**(`issuedAt`, `maxAgeSeconds`): `SiwxIssuedAtStaleError`
 
-Defined in: errors.ts:203
+Defined in: [errors.ts:203](https://github.com/TuwaIO/siwx/blob/main/packages/siwx-core/src/errors.ts#L203)
 
 #### Parameters
 
@@ -45,7 +45,7 @@ The allowed maximum age, in seconds.
 
 > `readonly` **code**: `string` = `'SIWX_ERROR'`
 
-Defined in: errors.ts:18
+Defined in: [errors.ts:18](https://github.com/TuwaIO/siwx/blob/main/packages/siwx-core/src/errors.ts#L18)
 
 Machine-readable error code, for example `SIWX_PARSE_ERROR`. Each subclass passes its own code;
 `SIWX_ERROR` is used only by the base class.
@@ -60,7 +60,7 @@ Machine-readable error code, for example `SIWX_PARSE_ERROR`. Each subclass passe
 
 > `readonly` **issuedAt**: `string`
 
-Defined in: errors.ts:204
+Defined in: [errors.ts:204](https://github.com/TuwaIO/siwx/blob/main/packages/siwx-core/src/errors.ts#L204)
 
 The `issuedAt` found in the message.
 
@@ -70,6 +70,6 @@ The `issuedAt` found in the message.
 
 > `readonly` **maxAgeSeconds**: `number`
 
-Defined in: errors.ts:205
+Defined in: [errors.ts:205](https://github.com/TuwaIO/siwx/blob/main/packages/siwx-core/src/errors.ts#L205)
 
 The allowed maximum age, in seconds.

@@ -2,7 +2,7 @@
 
 > **SiwxChainId** = `` `${SiwxChainNamespace}:${string}` ``
 
-Defined in: types.ts:19
+Defined in: [types.ts:19](https://github.com/TuwaIO/siwx/blob/main/packages/siwx-core/src/types.ts#L19)
 
 A CAIP-2 chain ID in a supported namespace: `{namespace}:{reference}`.
 

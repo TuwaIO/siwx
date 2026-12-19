@@ -1,6 +1,6 @@
 # SiwxError
 
-Defined in: errors.ts:10
+Defined in: [errors.ts:10](https://github.com/TuwaIO/siwx/blob/main/packages/siwx-core/src/errors.ts#L10)
 
 Base class of every SIWX error. Extends the native `Error` with a machine-readable `code` (for example
 `SIWX_PARSE_ERROR`) for programmatic handling; `name` is set to the concrete class name.
@@ -25,7 +25,7 @@ Base class of every SIWX error. Extends the native `Error` with a machine-readab
 
 > **new SiwxError**(`message`, `code?`): `SiwxError`
 
-Defined in: errors.ts:16
+Defined in: [errors.ts:16](https://github.com/TuwaIO/siwx/blob/main/packages/siwx-core/src/errors.ts#L16)
 
 #### Parameters
 
@@ -56,7 +56,7 @@ Machine-readable error code, for example `SIWX_PARSE_ERROR`. Each subclass passe
 
 > `readonly` **code**: `string` = `'SIWX_ERROR'`
 
-Defined in: errors.ts:18
+Defined in: [errors.ts:18](https://github.com/TuwaIO/siwx/blob/main/packages/siwx-core/src/errors.ts#L18)
 
 Machine-readable error code, for example `SIWX_PARSE_ERROR`. Each subclass passes its own code;
 `SIWX_ERROR` is used only by the base class.
