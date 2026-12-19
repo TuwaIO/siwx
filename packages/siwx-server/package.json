@@ -8,6 +8,10 @@
   "main": "./dist/index.js",
   "module": "./dist/index.mjs",
   "types": "./dist/index.d.ts",
+  "sideEffects": false,
+  "engines": {
+    "node": ">=22"
+  },
   "publishConfig": {
     "access": "public"
   },
@@ -78,17 +82,13 @@
     "@tuwaio/orbit-core": ">=0.6.1",
     "@tuwaio/siwx-core": ">=0.5",
     "@tuwaio/siwx-evm": ">=0.5",
-    "@tuwaio/siwx-solana": ">=0.4.2",
-    "viem": ">=2"
+    "@tuwaio/siwx-solana": ">=0.4.2"
   },
   "peerDependenciesMeta": {
     "@tuwaio/siwx-evm": {
       "optional": true
     },
     "@tuwaio/siwx-solana": {
-      "optional": true
-    },
-    "viem": {
       "optional": true
     }
   },

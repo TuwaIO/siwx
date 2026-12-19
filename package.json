@@ -5,6 +5,9 @@
   "author": "Oleksandr Tkach",
   "license": "Apache-2.0",
   "packageManager": "pnpm@12.11.2",
+  "engines": {
+    "node": ">=22"
+  },
   "description": "Monorepo for SIWX (Sign-In With X), the Stage 1 authentication layer of the TUWA ecosystem: headless, framework-agnostic CAIP-122 sign-in for EVM and Solana (L1 core + L2 chain, React and server packages).",
   "scripts": {
     "build": "pnpm --filter \"./packages/**\" build",
