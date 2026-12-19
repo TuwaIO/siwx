@@ -231,17 +231,27 @@ export const useSiwxSessionStore = create<SiwxSessionStore>()(
 
       setAuthenticated: (parsed: ParsedSiwxMessage) => {
         resetBeforeHydration = false;
+        const nextSession: SiwxClientSession = {
+          address: parsed.address,
+          chainId: parsed.chainId,
+          issuedAt: parsed.issuedAt,
+          expirationTime: parsed.expirationTime,
+          domain: parsed.domain,
+        };
         set((state) => {
           state.status = 'authenticated';
           state.error = null;
-          state.session = {
-            address: parsed.address,
-            chainId: parsed.chainId,
-            issuedAt: parsed.issuedAt,
-            expirationTime: parsed.expirationTime,
-            domain: parsed.domain,
-          };
+          state.session = nextSession;
         });
+        // Persist directly if setAuthenticated runs before hydration completes, since sessionPersistStorage
+        // ignores pre-hydration writes; otherwise a reload would resurrect an older stored session.
+        if (!useSiwxSessionStore.persist.hasHydrated()) {
+          try {
+            jsonStorage?.setItem(SESSION_STORAGE_KEY, { state: { session: nextSession }, version: 0 });
+          } catch {
+            // Best-effort persistence: full or restricted browser storage must not break sign-in state.
+          }
+        }
       },
 
       setError: (error: string) =>
@@ -276,6 +286,10 @@ export const useSiwxSessionStore = create<SiwxSessionStore>()(
         const session = (persisted as Partial<SiwxSessionState> | undefined)?.session;
         if (current.status !== 'idle' || !isRestorableSession(session)) return current;
         return { ...current, status: 'authenticated', session, error: null };
+      },
+      // Clear resetBeforeHydration once rehydrate() completes so subsequent rehydrations are not permanently blocked.
+      onRehydrateStorage: () => () => {
+        resetBeforeHydration = false;
       },
       // Hydrated after mount by the hooks, so server and first client render match.
       skipHydration: true,

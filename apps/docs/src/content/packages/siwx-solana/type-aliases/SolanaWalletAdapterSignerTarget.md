@@ -2,7 +2,7 @@
 
 > **SolanaWalletAdapterSignerTarget** = `SolanaMessageSignerTarget`
 
-Defined in: [signer.ts:70](https://github.com/TuwaIO/siwx/blob/main/packages/siwx-solana/src/signer.ts#L70)
+Defined in: signer.ts:70
 
 The value of `useWallet()` from `@solana/wallet-adapter-react` (v1) or `@solana/wallet-adapter` (v3), or any other
 `{ wallet, account }` objects with a signing capability, such as a wallet exposing an `adapter` or a `signMessages`

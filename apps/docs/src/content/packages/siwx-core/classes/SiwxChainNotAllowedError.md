@@ -1,6 +1,6 @@
 # SiwxChainNotAllowedError
 
-Defined in: [errors.ts:180](https://github.com/TuwaIO/siwx/blob/main/packages/siwx-core/src/errors.ts#L180)
+Defined in: errors.ts:180
 
 Policy violation: the message `chainId` is not in the allowed list. Code: `SIWX_CHAIN_NOT_ALLOWED`.
 Not thrown by SIWX itself; see [SiwxPolicyViolationError](/packages/siwx-core/classes/SiwxPolicyViolationError.md).
@@ -15,7 +15,7 @@ Not thrown by SIWX itself; see [SiwxPolicyViolationError](/packages/siwx-core/cl
 
 > **new SiwxChainNotAllowedError**(`allowedChainIds`, `received`): `SiwxChainNotAllowedError`
 
-Defined in: [errors.ts:185](https://github.com/TuwaIO/siwx/blob/main/packages/siwx-core/src/errors.ts#L185)
+Defined in: errors.ts:185
 
 #### Parameters
 
@@ -45,7 +45,7 @@ The `chainId` found in the message.
 
 > `readonly` **allowedChainIds**: `string`[]
 
-Defined in: [errors.ts:186](https://github.com/TuwaIO/siwx/blob/main/packages/siwx-core/src/errors.ts#L186)
+Defined in: errors.ts:186
 
 The allowed CAIP-2 chain IDs.
 
@@ -55,7 +55,7 @@ The allowed CAIP-2 chain IDs.
 
 > `readonly` **code**: `string` = `'SIWX_ERROR'`
 
-Defined in: [errors.ts:18](https://github.com/TuwaIO/siwx/blob/main/packages/siwx-core/src/errors.ts#L18)
+Defined in: errors.ts:18
 
 Machine-readable error code, for example `SIWX_PARSE_ERROR`. Each subclass passes its own code;
 `SIWX_ERROR` is used only by the base class.
@@ -70,6 +70,6 @@ Machine-readable error code, for example `SIWX_PARSE_ERROR`. Each subclass passe
 
 > `readonly` **received**: `string`
 
-Defined in: [errors.ts:187](https://github.com/TuwaIO/siwx/blob/main/packages/siwx-core/src/errors.ts#L187)
+Defined in: errors.ts:187
 
 The `chainId` found in the message.

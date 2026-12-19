@@ -1,6 +1,6 @@
 # UseSiwxSignInOptions
 
-Defined in: [siwx-react/src/hooks.ts:15](https://github.com/TuwaIO/siwx/blob/main/packages/siwx-react/src/hooks.ts#L15)
+Defined in: siwx-react/src/hooks.ts:15
 
 Options of `signIn` returned by [useSiwx](/packages/siwx-react/functions/useSiwx.md).
 
@@ -10,7 +10,7 @@ Options of `signIn` returned by [useSiwx](/packages/siwx-react/functions/useSiwx
 
 > **fields**: `Omit`\<[`SiwxMessageFields`](/packages/siwx-react/interfaces/SiwxMessageFields.md), `"version"` \| `"nonce"` \| `"issuedAt"`\> & `object`
 
-Defined in: [siwx-react/src/hooks.ts:39](https://github.com/TuwaIO/siwx/blob/main/packages/siwx-react/src/hooks.ts#L39)
+Defined in: siwx-react/src/hooks.ts:39
 
 Fields of the CAIP-122 message. `version` is always `"1"`. When omitted, `nonce` comes from `getNonce` (or
 `generateNonce` from `@tuwaio/siwx-core`), `issuedAt` is the current time and `expirationTime` is 24 hours later.
@@ -31,7 +31,7 @@ Fields of the CAIP-122 message. `version` is always `"1"`. When omitted, `nonce`
 
 > `optional` **getNonce?**: () => `Promise`\<`string`\> \| `string`
 
-Defined in: [siwx-react/src/hooks.ts:51](https://github.com/TuwaIO/siwx/blob/main/packages/siwx-react/src/hooks.ts#L51)
+Defined in: siwx-react/src/hooks.ts:51
 
 Fetches a challenge nonce from the backend (for example `GET /api/siwx/nonce`). Used when `fields.nonce` is
 omitted; without it, the nonce is generated in the browser, which servers that only accept nonces they issued
@@ -49,7 +49,7 @@ The nonce, or a promise resolving to it.
 
 > `optional` **onError?**: (`error`) => `void`
 
-Defined in: [siwx-react/src/hooks.ts:65](https://github.com/TuwaIO/siwx/blob/main/packages/siwx-react/src/hooks.ts#L65)
+Defined in: siwx-react/src/hooks.ts:65
 
 Called when any step (nonce, signing, verification) fails, after the store has been set to `error`.
 
@@ -71,7 +71,7 @@ The error message.
 
 > `optional` **onSuccess?**: (`session`) => `void`
 
-Defined in: [siwx-react/src/hooks.ts:58](https://github.com/TuwaIO/siwx/blob/main/packages/siwx-react/src/hooks.ts#L58)
+Defined in: siwx-react/src/hooks.ts:58
 
 Called after the store has been set to `authenticated`.
 
@@ -93,7 +93,7 @@ The verified session returned by `verifier`.
 
 > **signer**: (`message`) => `Promise`\<`string`\>
 
-Defined in: [siwx-react/src/hooks.ts:23](https://github.com/TuwaIO/siwx/blob/main/packages/siwx-react/src/hooks.ts#L23)
+Defined in: siwx-react/src/hooks.ts:23
 
 Signs the CAIP-122 message with the connected wallet, for example `createEvmSiwxSigner` from
 `@tuwaio/siwx-evm` or `createSolanaSiwxSigner` from `@tuwaio/siwx-solana`.
@@ -118,7 +118,7 @@ A promise resolving to the signature (hex for EVM, base58 for Solana).
 
 > **verifier**: (`payload`) => `Promise`\<[`SiwxClientSession`](/packages/siwx-react/interfaces/SiwxClientSession.md) \| `null`\>
 
-Defined in: [siwx-react/src/hooks.ts:33](https://github.com/TuwaIO/siwx/blob/main/packages/siwx-react/src/hooks.ts#L33)
+Defined in: siwx-react/src/hooks.ts:33
 
 Sends the signed message to your backend, which verifies it and issues the session (for example
 `POST /api/siwx/verify` of `@tuwaio/siwx-server/next`, which responds with the session JSON).

@@ -398,7 +398,7 @@ export function createSiwxApiHandler(options: SiwxApiHandlerOptions) {
         return new Response(JSON.stringify({ success: true }), {
           status: 200,
           headers: {
-            'Content-Type': 'application/json',
+            ...NO_STORE_JSON_HEADERS,
             'Set-Cookie': createClearCookie({ ...options.cookieOptions, name: cookieName }),
           },
         });
@@ -474,7 +474,12 @@ export function createStatelessDemoSiwxHandler(options: StatelessDemoSiwxHandler
   const cookieName = options.cookieOptions?.name || 'siwx-session-v2';
   const ttlSeconds = options.ttlSeconds ?? (options.cookieOptions?.maxAge || 1800); // 30 minutes default
   const maxPayloadBytes = options.demoLimits?.maxTransactionPayloadBytes ?? 65536; // 64 KB default request boundary limit
-  const maxUsedNonces = Math.max(1, Math.floor(options.demoLimits?.maxUsedNonces ?? DEFAULT_MAX_DEMO_USED_NONCES));
+  // Fall back to the finite default cap if maxUsedNonces is non-finite so NaN/Infinity cannot disable memory bounds.
+  const rawMaxUsedNonces = options.demoLimits?.maxUsedNonces;
+  const maxUsedNonces =
+    typeof rawMaxUsedNonces === 'number' && Number.isFinite(rawMaxUsedNonces)
+      ? Math.max(1, Math.floor(rawMaxUsedNonces))
+      : DEFAULT_MAX_DEMO_USED_NONCES;
 
   // Nonces accepted by this handler instance, kept until they expire. Stateless nonces are otherwise reusable.
   // Bounded to maxUsedNonces and fail-closed when full so an attacker cannot force replay via eviction or exhaust memory.
@@ -654,7 +659,7 @@ export function createStatelessDemoSiwxHandler(options: StatelessDemoSiwxHandler
         return new Response(JSON.stringify({ success: true }), {
           status: 200,
           headers: {
-            'Content-Type': 'application/json',
+            ...NO_STORE_JSON_HEADERS,
             'Set-Cookie': createClearCookie({ ...options.cookieOptions, name: cookieName }),
           },
         });

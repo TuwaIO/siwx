@@ -2,7 +2,7 @@
 
 > **useSiwx**(): [`UseSiwxReturn`](/packages/siwx-react/interfaces/UseSiwxReturn.md)
 
-Defined in: [siwx-react/src/hooks.ts:117](https://github.com/TuwaIO/siwx/blob/main/packages/siwx-react/src/hooks.ts#L117)
+Defined in: siwx-react/src/hooks.ts:117
 
 React hook that runs the CAIP-122 sign-in flow and keeps its state in [useSiwxSessionStore](/packages/siwx-react/variables/useSiwxSessionStore.md).
 

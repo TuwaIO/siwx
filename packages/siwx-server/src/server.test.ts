@@ -3,10 +3,12 @@ import type { PublicClient } from 'viem';
 import { generatePrivateKey, privateKeyToAccount } from 'viem/accounts';
 import { describe, expect, it, vi } from 'vitest';
 
+import { bytesToBase64Url, utf8ToBase64Url } from './encoding';
 import {
   createClearCookie,
   createSessionCookie,
   generateServerNonce,
+  isStoredSessionValid,
   issueStatelessDemoNonce,
   MemorySiwxNonceStore,
   MemorySiwxSessionStore,
@@ -239,6 +241,61 @@ describe('signStatelessDemoSession() and verifyStatelessDemoSession()', () => {
 
     expect(verified?.expirationTime).toBe(shortExpiry);
   });
+
+  it('rejects empty or non-finite session.expirationTime when signing stateless demo tokens', async () => {
+    await expect(signStatelessDemoSession({ ...sampleSession, expirationTime: '' }, TEST_SECRET, 60)).rejects.toThrow(
+      'Invalid session expirationTime',
+    );
+    await expect(
+      signStatelessDemoSession({ ...sampleSession, expirationTime: '   ' }, TEST_SECRET, 60),
+    ).rejects.toThrow('Invalid session expirationTime');
+    await expect(
+      signStatelessDemoSession({ ...sampleSession, expirationTime: 'not-a-timestamp' }, TEST_SECRET, 60),
+    ).rejects.toThrow('Invalid session expirationTime');
+  });
+
+  it('rejects validly signed stateless demo tokens with empty expirationTime or missing required expirationTime', async () => {
+    const signRawPayload = async (payloadObj: Record<string, unknown>) => {
+      const payloadBase64 = utf8ToBase64Url(JSON.stringify(payloadObj));
+      const key = await globalThis.crypto.subtle.importKey(
+        'raw',
+        new TextEncoder().encode(TEST_SECRET),
+        { name: 'HMAC', hash: 'SHA-256' },
+        false,
+        ['sign'],
+      );
+      const sig = await globalThis.crypto.subtle.sign('HMAC', key, new TextEncoder().encode(payloadBase64));
+      return `${payloadBase64}.${bytesToBase64Url(new Uint8Array(sig))}`;
+    };
+
+    const emptyExpiryToken = await signRawPayload({
+      version: 1,
+      mode: 'demo',
+      sessionId: 'sess_empty_exp',
+      address: sampleSession.address,
+      chainId: sampleSession.chainId,
+      domain: sampleSession.domain,
+      nonce: sampleSession.nonce,
+      issuedAt: sampleSession.issuedAt,
+      expirationTime: '',
+    });
+    expect(await verifyStatelessDemoSession(emptyExpiryToken, TEST_SECRET)).toBeNull();
+    expect(await verifyStatelessDemoSession(emptyExpiryToken, TEST_SECRET, { requireExpirationTime: true })).toBeNull();
+
+    const missingExpiryToken = await signRawPayload({
+      version: 1,
+      mode: 'demo',
+      sessionId: 'sess_missing_exp',
+      address: sampleSession.address,
+      chainId: sampleSession.chainId,
+      domain: sampleSession.domain,
+      nonce: sampleSession.nonce,
+      issuedAt: sampleSession.issuedAt,
+    });
+    expect(
+      await verifyStatelessDemoSession(missingExpiryToken, TEST_SECRET, { requireExpirationTime: true }),
+    ).toBeNull();
+  });
 });
 
 describe('issueStatelessDemoNonce() and verifyStatelessDemoNonce()', () => {
@@ -317,6 +374,32 @@ describe('MemorySiwxSessionStore and MemorySiwxNonceStore', () => {
     expect(await store.consume({ nonce: 'nonce_two_12345' })).toBe(true);
     expect(await store.consume({ nonce: 'nonce_three_123' })).toBe(true);
   });
+
+  it('falls back to a finite default cap when maxEntries is NaN or Infinity', () => {
+    const nanStore = new MemorySiwxNonceStore({ maxEntries: Number.NaN });
+    const infStore = new MemorySiwxNonceStore({ maxEntries: Number.POSITIVE_INFINITY });
+    expect(Number.isFinite((nanStore as unknown as { maxEntries: number }).maxEntries)).toBe(true);
+    expect((nanStore as unknown as { maxEntries: number }).maxEntries).toBeGreaterThan(0);
+    expect(Number.isFinite((infStore as unknown as { maxEntries: number }).maxEntries)).toBe(true);
+    expect((infStore as unknown as { maxEntries: number }).maxEntries).toBeGreaterThan(0);
+  });
+
+  it('rejects stored session records with non-finite expiresAt in isStoredSessionValid', () => {
+    const baseRecord = {
+      id: 'sess-1',
+      session: {
+        address: 'eip155:1:0x123',
+        chainId: 'eip155:1',
+        domain: 'tuwa.io',
+        nonce: '12345678',
+        issuedAt: new Date().toISOString(),
+      },
+      createdAt: Date.now(),
+    };
+    expect(isStoredSessionValid({ ...baseRecord, expiresAt: Number.NaN })).toBe(false);
+    expect(isStoredSessionValid({ ...baseRecord, expiresAt: Number.POSITIVE_INFINITY })).toBe(false);
+    expect(isStoredSessionValid({ ...baseRecord, expiresAt: Number.NEGATIVE_INFINITY })).toBe(false);
+  });
 });
 
 describe('Cookie helpers', () => {
@@ -346,6 +429,13 @@ describe('Cookie helpers', () => {
     expect(parseCookie('a=1;b=2', 'toString')).toBeNull();
     expect(parseCookie('a=1;b=2', 'constructor')).toBeNull();
     expect(parseCookie('malformed_pair', 'malformed_pair')).toBeNull();
+  });
+
+  it('keeps the first matching cookie per RFC 6265 so trailing duplicates cannot shadow it', () => {
+    expect(parseCookie('siwx-session-v2=first_tok; siwx-session-v2=shadow_tok', 'siwx-session-v2')).toBe('first_tok');
+    expect(parseCookie('a=1; siwx-session-v2=host_tok; b=2; siwx-session-v2=parent_tok', 'siwx-session-v2')).toBe(
+      'host_tok',
+    );
   });
 });
 

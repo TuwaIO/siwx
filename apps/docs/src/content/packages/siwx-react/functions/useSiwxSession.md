@@ -2,7 +2,7 @@
 
 > **useSiwxSession**(): `object`
 
-Defined in: [siwx-react/src/hooks.ts:210](https://github.com/TuwaIO/siwx/blob/main/packages/siwx-react/src/hooks.ts#L210)
+Defined in: siwx-react/src/hooks.ts:224
 
 React hook that reads the sign-in state from [useSiwxSessionStore](/packages/siwx-react/variables/useSiwxSessionStore.md). The component re-renders when `status`,
 `session` or `error` change.

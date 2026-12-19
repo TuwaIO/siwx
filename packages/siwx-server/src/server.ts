@@ -137,13 +137,15 @@ export async function signStatelessDemoSession(
   if (session.expirationTime === undefined) {
     expirationTime = new Date(maxExpiresAt).toISOString();
   } else {
-    const messageExpiresAt = Date.parse(session.expirationTime);
+    // Reject empty or unparseable expirationTime values so a signed demo token can never bypass expiry checks.
+    const trimmedExpiration = typeof session.expirationTime === 'string' ? session.expirationTime.trim() : '';
+    const messageExpiresAt = Date.parse(trimmedExpiration);
+    if (!trimmedExpiration || !Number.isFinite(messageExpiresAt)) {
+      throw new Error('[SIWX-SERVER] Invalid session expirationTime.');
+    }
     // Cap stateless token expiry to the server-configured TTL so a far-future message expirationTime
     // cannot extend the token beyond ttlSeconds, while preserving shorter or already-expired timestamps.
-    expirationTime =
-      Number.isFinite(messageExpiresAt) && messageExpiresAt > maxExpiresAt
-        ? new Date(maxExpiresAt).toISOString()
-        : session.expirationTime;
+    expirationTime = messageExpiresAt > maxExpiresAt ? new Date(maxExpiresAt).toISOString() : trimmedExpiration;
   }
   const payload: StatelessDemoTokenPayload = {
     version: 1,
@@ -209,13 +211,18 @@ export async function verifyStatelessDemoSession(
 
     if (payload.version !== 1 || payload.mode !== 'demo') return null;
 
-    // Check expiration
-    if (payload.expirationTime) {
-      const expiresAt = new Date(payload.expirationTime).getTime();
-      const clockSkew = (policy?.clockSkewSeconds ?? 60) * 1000;
-      if (isNaN(expiresAt) || expiresAt + clockSkew < Date.now()) {
+    // Check expiration — test !== undefined explicitly so an empty string "" cannot skip expiry validation.
+    if (payload.expirationTime !== undefined) {
+      if (typeof payload.expirationTime !== 'string' || payload.expirationTime.trim().length === 0) {
         return null;
       }
+      const expiresAt = Date.parse(payload.expirationTime);
+      const clockSkew = (policy?.clockSkewSeconds ?? 60) * 1000;
+      if (!Number.isFinite(expiresAt) || expiresAt + clockSkew < Date.now()) {
+        return null;
+      }
+    } else if (policy?.requireExpirationTime) {
+      return null;
     }
 
     // Check domain policy
@@ -392,13 +399,14 @@ export function createClearCookie(opts: CookieOptions = {}): string {
 export function parseCookie(cookieHeader: string | null | undefined, name: string): string | null {
   if (!cookieHeader || !name) return null;
   // Use a null-prototype object and Object.hasOwn so prototype keys (e.g. "toString", "constructor") never resolve.
+  // Keep the first matching cookie (RFC 6265) so trailing duplicates from broader scopes cannot shadow a host cookie.
   const cookies: Record<string, string> = Object.create(null) as Record<string, string>;
   for (const pair of cookieHeader.split(/;\s*/)) {
     if (!pair) continue;
     const separatorIndex = pair.indexOf('=');
     if (separatorIndex <= 0) continue;
     const key = pair.slice(0, separatorIndex).trim();
-    if (!key) continue;
+    if (!key || Object.hasOwn(cookies, key)) continue;
     cookies[key] = pair.slice(separatorIndex + 1).trim();
   }
   return Object.hasOwn(cookies, name) ? cookies[name] : null;
@@ -491,7 +499,12 @@ export class MemorySiwxNonceStore implements SiwxNonceStore {
         '[SIWX-SERVER] MemorySiwxNonceStore must not be used in production. Connect Redis or a durable store.',
       );
     }
-    this.maxEntries = Math.max(1, Math.floor(options?.maxEntries ?? DEFAULT_MAX_MEMORY_NONCES));
+    // Fall back to the finite default cap if maxEntries is non-finite so NaN/Infinity cannot disable memory bounds.
+    const rawMaxEntries = options?.maxEntries;
+    this.maxEntries =
+      typeof rawMaxEntries === 'number' && Number.isFinite(rawMaxEntries)
+        ? Math.max(1, Math.floor(rawMaxEntries))
+        : DEFAULT_MAX_MEMORY_NONCES;
   }
 
   async issue(input: { nonce: string; ttlSeconds: number }): Promise<void> {
@@ -531,7 +544,8 @@ export function isStoredSessionValid(
   now: number = Date.now(),
 ): record is SiwxSessionRecord {
   if (!record?.session) return false;
-  if (record.expiresAt <= now) return false;
+  // Reject non-finite expiresAt values (e.g. NaN or Infinity) so malformed records never pass expiry checks.
+  if (!Number.isFinite(record.expiresAt) || record.expiresAt <= now) return false;
 
   // Reject immediately once the signed message's expirationTime has passed, regardless of store TTL.
   if (record.session.expirationTime !== undefined) {
@@ -600,6 +614,10 @@ export async function getSiwxServerSession(options: GetSiwxServerSessionOptions)
   ) {
     const header = (cookieSource as Request).headers.get('cookie');
     cookieValue = parseCookie(header, cookieName);
+  } else if (typeof Headers !== 'undefined' && cookieSource instanceof Headers) {
+    // Read only the Cookie header on Headers instances so an attacker-controlled HTTP header
+    // matching cookieName cannot spoof a session cookie.
+    cookieValue = parseCookie(cookieSource.get('cookie'), cookieName);
   } else if (typeof (cookieSource as { get: (name: string) => unknown }).get === 'function') {
     const raw = (cookieSource as { get: (name: string) => { value: string } | string | undefined | null }).get(
       cookieName,

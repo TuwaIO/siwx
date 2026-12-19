@@ -2,7 +2,7 @@
 
 > **createSiwxApiHandler**(`options`): `object`
 
-Defined in: [siwx-server/src/next.ts:159](https://github.com/TuwaIO/siwx/blob/main/packages/siwx-server/src/next.ts#L159)
+Defined in: siwx-server/src/next.ts:169
 
 Creates the SIWX route handlers of the durable (production) profile for a Next.js App Router catch-all route,
 for example `app/api/siwx/[...siwx]/route.ts`. The action is taken from the last path segment:

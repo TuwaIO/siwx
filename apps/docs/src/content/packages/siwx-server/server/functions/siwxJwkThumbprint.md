@@ -2,7 +2,7 @@
 
 > **siwxJwkThumbprint**(`jwk`): `Promise`\<`string`\>
 
-Defined in: [siwx-server/src/jwtKeys.ts:65](https://github.com/TuwaIO/siwx/blob/main/packages/siwx-server/src/jwtKeys.ts#L65)
+Defined in: siwx-server/src/jwtKeys.ts:65
 
 Computes the RFC 7638 thumbprint of a key: SHA-256 over the required public members in lexicographic order
 (`crv`, `kty`, `x`, `y` for EC; `e`, `kty`, `n` for RSA), base64url. SIWX uses it as the `kid` of a key.

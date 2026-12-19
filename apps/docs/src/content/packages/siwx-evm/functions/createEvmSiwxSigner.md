@@ -2,7 +2,7 @@
 
 > **createEvmSiwxSigner**(`target`, `account?`): (`message`) => `Promise`\<`string`\>
 
-Defined in: [siwx-evm/src/signer.ts:33](https://github.com/TuwaIO/siwx/blob/main/packages/siwx-evm/src/signer.ts#L33)
+Defined in: siwx-evm/src/signer.ts:33
 
 Creates a SIWX signer for EVM wallets: a function that signs a message with EIP-191 `personal_sign` and returns
 the hex signature. Pass it as `signer` to `useSiwx().signIn` from `@tuwaio/siwx-react`.

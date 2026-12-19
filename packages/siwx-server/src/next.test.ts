@@ -414,6 +414,7 @@ describe('createSiwxApiHandler (Durable Profile)', () => {
       });
       const response = await DELETE(req);
       expect(response.status).toBe(200);
+      expect(response.headers.get('Cache-Control')).toBe('no-store');
 
       const clearCookie = response.headers.get('Set-Cookie');
       expect(clearCookie).toContain('Max-Age=0');
@@ -421,6 +422,11 @@ describe('createSiwxApiHandler (Durable Profile)', () => {
       // Verify revoked
       const fetched = await sessionStore.get(record.id);
       expect(fetched).toBeNull();
+
+      // POST /logout also sets Cache-Control: no-store
+      const logoutRes = await POST(new Request('http://localhost/api/siwx/logout', { method: 'POST' }));
+      expect(logoutRes.status).toBe(200);
+      expect(logoutRes.headers.get('Cache-Control')).toBe('no-store');
     });
   });
 });
@@ -492,7 +498,13 @@ describe('createStatelessDemoSiwxHandler (Stateless Demo Profile)', () => {
     const logoutReq = new Request('http://localhost/api/siwx/session', { method: 'DELETE' });
     const logoutRes = await DELETE(logoutReq);
     expect(logoutRes.status).toBe(200);
+    expect(logoutRes.headers.get('Cache-Control')).toBe('no-store');
     expect(logoutRes.headers.get('Set-Cookie')).toContain('Max-Age=0');
+
+    // POST /logout also sets Cache-Control: no-store
+    const postLogoutRes = await POST(new Request('http://localhost/api/siwx/logout', { method: 'POST' }));
+    expect(postLogoutRes.status).toBe(200);
+    expect(postLogoutRes.headers.get('Cache-Control')).toBe('no-store');
   });
 
   it('issues signed nonces and rejects nonces it did not issue', async () => {

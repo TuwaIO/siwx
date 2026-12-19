@@ -1,6 +1,6 @@
 # StatelessDemoLimits
 
-Defined in: [siwx-server/src/types.ts:199](https://github.com/TuwaIO/siwx/blob/main/packages/siwx-server/src/types.ts#L199)
+Defined in: siwx-server/src/types.ts:199
 
 Request limits of `createStatelessDemoSiwxHandler`. Only the body size is limited; rate limiting is not part of
 SIWX.
@@ -11,7 +11,7 @@ SIWX.
 
 > `optional` **maxTransactionPayloadBytes?**: `number`
 
-Defined in: [siwx-server/src/types.ts:205](https://github.com/TuwaIO/siwx/blob/main/packages/siwx-server/src/types.ts#L205)
+Defined in: siwx-server/src/types.ts:205
 
 Maximum body size of `POST /verify`. Larger requests are rejected with HTTP 413. The durable handler always
 uses 65536.
@@ -20,4 +20,21 @@ uses 65536.
 
 ```ts
 65536 (64 KB)
+```
+
+***
+
+### maxUsedNonces?
+
+> `optional` **maxUsedNonces?**: `number`
+
+Defined in: siwx-server/src/types.ts:211
+
+Maximum number of active consumed nonces tracked in memory during the 300-second nonce window. Once full,
+further verifications fail closed until older entries expire so replay tracking cannot grow without bound.
+
+#### Default
+
+```ts
+10000
 ```

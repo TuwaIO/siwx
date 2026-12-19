@@ -2,7 +2,7 @@
 
 > **verifyEip1271**(`message`, `signature`, `options`): `Promise`\<[`EvmVerifyResult`](/packages/siwx-evm/interfaces/EvmVerifyResult.md)\>
 
-Defined in: [siwx-evm/src/verify.ts:136](https://github.com/TuwaIO/siwx/blob/main/packages/siwx-evm/src/verify.ts#L136)
+Defined in: siwx-evm/src/verify.ts:138
 
 Verifies an `eip155` CAIP-122 message signed by a smart contract wallet (Safe, Coinbase Smart Wallet / Base
 Account, ERC-4337 accounts), deployed or not.

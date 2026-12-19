@@ -1,10 +1,10 @@
 # MemorySiwxNonceStore
 
-Defined in: [siwx-server/src/server.ts:459](https://github.com/TuwaIO/siwx/blob/main/packages/siwx-server/src/server.ts#L459)
+Defined in: siwx-server/src/server.ts:483
 
-In-memory [SiwxNonceStore](/packages/siwx-server/server/interfaces/SiwxNonceStore.md) for local development and tests. Nonces live in a `Map` of the current process:
-they are lost on restart and not shared between instances or serverless invocations, so a nonce issued by one
-instance is rejected by another.
+Storage contract for single-use challenge nonces, used by `createSiwxApiHandler`. Implementations must be shared
+by every server instance and `consume` must be atomic (for example Redis `GETDEL`).
+[MemorySiwxNonceStore](/packages/siwx-server/server/classes/MemorySiwxNonceStore.md) is an in-memory implementation for development and tests.
 
 ## Implements
 
@@ -16,7 +16,7 @@ instance is rejected by another.
 
 > **new MemorySiwxNonceStore**(`options?`): `MemorySiwxNonceStore`
 
-Defined in: [siwx-server/src/server.ts:467](https://github.com/TuwaIO/siwx/blob/main/packages/siwx-server/src/server.ts#L467)
+Defined in: siwx-server/src/server.ts:493
 
 #### Parameters
 
@@ -29,6 +29,12 @@ Store options.
 `boolean`
 
 Allows the store when `NODE_ENV` is `production`.
+
+###### maxEntries?
+
+`number`
+
+Maximum number of unconsumed nonces kept in memory (defaults to 10000).
 
 #### Returns
 
@@ -44,7 +50,7 @@ When `process.env.NODE_ENV` is `production` and `allowInProduction` is not `true
 
 > **consume**(`input`): `Promise`\<`boolean`\>
 
-Defined in: [siwx-server/src/server.ts:483](https://github.com/TuwaIO/siwx/blob/main/packages/siwx-server/src/server.ts#L483)
+Defined in: siwx-server/src/server.ts:527
 
 Atomically removes a nonce, so that each nonce is accepted once.
 
@@ -76,7 +82,7 @@ The nonce string to consume.
 
 > **issue**(`input`): `Promise`\<`void`\>
 
-Defined in: [siwx-server/src/server.ts:478](https://github.com/TuwaIO/siwx/blob/main/packages/siwx-server/src/server.ts#L478)
+Defined in: siwx-server/src/server.ts:510
 
 Stores a newly issued nonce.
 

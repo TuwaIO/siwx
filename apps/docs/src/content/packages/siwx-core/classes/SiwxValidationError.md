@@ -1,6 +1,6 @@
 # SiwxValidationError
 
-Defined in: [errors.ts:47](https://github.com/TuwaIO/siwx/blob/main/packages/siwx-core/src/errors.ts#L47)
+Defined in: errors.ts:47
 
 Signals that one or more message fields failed validation; `errors` lists every failure.
 Code: `SIWX_VALIDATION_ERROR`.
@@ -18,7 +18,7 @@ message in `SiwxVerifyResult.error`. [validateMessage](/packages/siwx-core/funct
 
 > **new SiwxValidationError**(`errors`): `SiwxValidationError`
 
-Defined in: [errors.ts:51](https://github.com/TuwaIO/siwx/blob/main/packages/siwx-core/src/errors.ts#L51)
+Defined in: errors.ts:51
 
 #### Parameters
 
@@ -42,7 +42,7 @@ Descriptions of the failed checks, as returned by [validateMessage](/packages/si
 
 > `readonly` **code**: `string` = `'SIWX_ERROR'`
 
-Defined in: [errors.ts:18](https://github.com/TuwaIO/siwx/blob/main/packages/siwx-core/src/errors.ts#L18)
+Defined in: errors.ts:18
 
 Machine-readable error code, for example `SIWX_PARSE_ERROR`. Each subclass passes its own code;
 `SIWX_ERROR` is used only by the base class.
@@ -57,6 +57,6 @@ Machine-readable error code, for example `SIWX_PARSE_ERROR`. Each subclass passe
 
 > `readonly` **errors**: `string`[]
 
-Defined in: [errors.ts:51](https://github.com/TuwaIO/siwx/blob/main/packages/siwx-core/src/errors.ts#L51)
+Defined in: errors.ts:51
 
 Descriptions of the failed checks, as returned by [validateMessage](/packages/siwx-core/functions/validateMessage.md).

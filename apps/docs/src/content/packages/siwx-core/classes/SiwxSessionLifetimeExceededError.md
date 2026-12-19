@@ -1,6 +1,6 @@
 # SiwxSessionLifetimeExceededError
 
-Defined in: [errors.ts:254](https://github.com/TuwaIO/siwx/blob/main/packages/siwx-core/src/errors.ts#L254)
+Defined in: errors.ts:254
 
 Policy violation: `expirationTime - issuedAt` exceeds the allowed maximum lifetime.
 Code: `SIWX_SESSION_LIFETIME_EXCEEDED`. Not thrown by SIWX itself; see [SiwxPolicyViolationError](/packages/siwx-core/classes/SiwxPolicyViolationError.md).
@@ -15,7 +15,7 @@ Code: `SIWX_SESSION_LIFETIME_EXCEEDED`. Not thrown by SIWX itself; see [SiwxPoli
 
 > **new SiwxSessionLifetimeExceededError**(`lifetimeSeconds`, `maxLifetimeSeconds`): `SiwxSessionLifetimeExceededError`
 
-Defined in: [errors.ts:259](https://github.com/TuwaIO/siwx/blob/main/packages/siwx-core/src/errors.ts#L259)
+Defined in: errors.ts:259
 
 #### Parameters
 
@@ -45,7 +45,7 @@ The allowed maximum lifetime, in seconds.
 
 > `readonly` **code**: `string` = `'SIWX_ERROR'`
 
-Defined in: [errors.ts:18](https://github.com/TuwaIO/siwx/blob/main/packages/siwx-core/src/errors.ts#L18)
+Defined in: errors.ts:18
 
 Machine-readable error code, for example `SIWX_PARSE_ERROR`. Each subclass passes its own code;
 `SIWX_ERROR` is used only by the base class.
@@ -60,7 +60,7 @@ Machine-readable error code, for example `SIWX_PARSE_ERROR`. Each subclass passe
 
 > `readonly` **lifetimeSeconds**: `number`
 
-Defined in: [errors.ts:260](https://github.com/TuwaIO/siwx/blob/main/packages/siwx-core/src/errors.ts#L260)
+Defined in: errors.ts:260
 
 The lifetime of the message, in seconds.
 
@@ -70,6 +70,6 @@ The lifetime of the message, in seconds.
 
 > `readonly` **maxLifetimeSeconds**: `number`
 
-Defined in: [errors.ts:261](https://github.com/TuwaIO/siwx/blob/main/packages/siwx-core/src/errors.ts#L261)
+Defined in: errors.ts:261
 
 The allowed maximum lifetime, in seconds.

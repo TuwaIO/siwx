@@ -1,6 +1,6 @@
 # CookieOptions
 
-Defined in: [siwx-server/src/types.ts:212](https://github.com/TuwaIO/siwx/blob/main/packages/siwx-server/src/types.ts#L212)
+Defined in: siwx-server/src/types.ts:218
 
 Attributes of the session cookie, used by [createSessionCookie](/packages/siwx-server/server/functions/createSessionCookie.md), [createClearCookie](/packages/siwx-server/server/functions/createClearCookie.md) and the
 `@tuwaio/siwx-server/next` handlers. The cookie is always `HttpOnly`.
@@ -11,7 +11,7 @@ Attributes of the session cookie, used by [createSessionCookie](/packages/siwx-s
 
 > `optional` **domain?**: `string`
 
-Defined in: [siwx-server/src/types.ts:232](https://github.com/TuwaIO/siwx/blob/main/packages/siwx-server/src/types.ts#L232)
+Defined in: siwx-server/src/types.ts:238
 
 The cookie domain.
 
@@ -21,7 +21,7 @@ The cookie domain.
 
 > `optional` **maxAge?**: `number`
 
-Defined in: [siwx-server/src/types.ts:223](https://github.com/TuwaIO/siwx/blob/main/packages/siwx-server/src/types.ts#L223)
+Defined in: siwx-server/src/types.ts:229
 
 `Max-Age` in seconds. [createSessionCookie](/packages/siwx-server/server/functions/createSessionCookie.md) defaults to 604800 (7 days). The handlers use their
 `ttlSeconds` instead, and fall back to this value when `ttlSeconds` is not set.
@@ -38,7 +38,7 @@ Defined in: [siwx-server/src/types.ts:223](https://github.com/TuwaIO/siwx/blob/m
 
 > `optional` **name?**: `string`
 
-Defined in: [siwx-server/src/types.ts:217](https://github.com/TuwaIO/siwx/blob/main/packages/siwx-server/src/types.ts#L217)
+Defined in: siwx-server/src/types.ts:223
 
 The name of the cookie.
 
@@ -54,7 +54,7 @@ The name of the cookie.
 
 > `optional` **path?**: `string`
 
-Defined in: [siwx-server/src/types.ts:228](https://github.com/TuwaIO/siwx/blob/main/packages/siwx-server/src/types.ts#L228)
+Defined in: siwx-server/src/types.ts:234
 
 The cookie path.
 
@@ -70,7 +70,7 @@ The cookie path.
 
 > `optional` **sameSite?**: `"Strict"` \| `"Lax"` \| `"None"`
 
-Defined in: [siwx-server/src/types.ts:242](https://github.com/TuwaIO/siwx/blob/main/packages/siwx-server/src/types.ts#L242)
+Defined in: siwx-server/src/types.ts:248
 
 The SameSite policy.
 
@@ -86,7 +86,7 @@ The SameSite policy.
 
 > `optional` **secure?**: `boolean`
 
-Defined in: [siwx-server/src/types.ts:237](https://github.com/TuwaIO/siwx/blob/main/packages/siwx-server/src/types.ts#L237)
+Defined in: siwx-server/src/types.ts:243
 
 Whether to set the Secure flag.
 
