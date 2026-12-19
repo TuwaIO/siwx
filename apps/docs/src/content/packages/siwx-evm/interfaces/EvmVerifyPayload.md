@@ -1,6 +1,6 @@
 # EvmVerifyPayload
 
-Defined in: [siwx-evm/src/types.ts:48](https://github.com/TuwaIO/siwx/blob/main/packages/siwx-evm/src/types.ts#L48)
+Defined in: siwx-evm/src/types.ts:48
 
 A signed CAIP-122 message with a hex-typed EVM signature. The verifiers of this package take the message and the
 signature as separate arguments; this type is provided for typing request bodies.
@@ -15,7 +15,7 @@ signature as separate arguments; this type is provided for typing request bodies
 
 > **message**: `string`
 
-Defined in: [siwx-core/src/types.ts:205](https://github.com/TuwaIO/siwx/blob/main/packages/siwx-core/src/types.ts#L205)
+Defined in: siwx-core/src/types.ts:205
 
 The exact CAIP-122 message string that was signed.
 
@@ -29,7 +29,7 @@ The exact CAIP-122 message string that was signed.
 
 > **signature**: `` `0x${string}` ``
 
-Defined in: [siwx-evm/src/types.ts:50](https://github.com/TuwaIO/siwx/blob/main/packages/siwx-evm/src/types.ts#L50)
+Defined in: siwx-evm/src/types.ts:50
 
 The hex-encoded (`0x…`) signature returned by the wallet.
 

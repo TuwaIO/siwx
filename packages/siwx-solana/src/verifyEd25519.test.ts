@@ -320,6 +320,63 @@ describe('verifyEd25519()', () => {
 
     expect(result.success).toBe(true);
   });
+
+  it('decodes all-zero base58 signatures and addresses to their exact byte length without an extra zero byte', async () => {
+    const systemProgramAddress = '1'.repeat(32);
+    const message = buildMessage({
+      domain: 'app.tuwa.io',
+      address: `solana:5eykt4UsFv8P8NJdTREpY1vzqKqZKvdp:${systemProgramAddress}`,
+      uri: 'https://app.tuwa.io',
+      version: '1',
+      chainId: 'solana:5eykt4UsFv8P8NJdTREpY1vzqKqZKvdp',
+      nonce: 'a4f3b2c1d0e5f678',
+      issuedAt: '2026-08-06T08:00:00.000Z',
+    });
+
+    // 64 leading '1's in base58 represents 64 zero bytes, not 65.
+    const allZeroSigResult = await verifyEd25519({
+      message,
+      signature: '1'.repeat(64),
+    });
+
+    expect(allZeroSigResult.success).toBe(false);
+    expect(allZeroSigResult.error).not.toContain('Invalid Solana signature length');
+    expect(allZeroSigResult.error).not.toContain('DataError');
+    expect(allZeroSigResult.error).toContain('ed25519 signature verification failed');
+  });
+
+  it('rejects signed message bytes containing invalid UTF-8 sequences', async () => {
+    const keyPair = (await globalThis.crypto.subtle.generateKey('Ed25519', true, ['sign', 'verify'])) as CryptoKeyPair;
+    const rawPublicKey = await globalThis.crypto.subtle.exportKey('raw', keyPair.publicKey);
+    const solanaAddress = bytesToBase58(new Uint8Array(rawPublicKey));
+
+    const message = buildMessage({
+      domain: 'app.tuwa.io',
+      address: `solana:5eykt4UsFv8P8NJdTREpY1vzqKqZKvdp:${solanaAddress}`,
+      statement: 'Sign in X',
+      uri: 'https://app.tuwa.io',
+      version: '1',
+      chainId: 'solana:5eykt4UsFv8P8NJdTREpY1vzqKqZKvdp',
+      nonce: 'a4f3b2c1d0e5f678',
+      issuedAt: '2026-08-06T08:00:00.000Z',
+    });
+
+    const invalidUtf8Bytes = new TextEncoder().encode(message);
+    const placeholderIndex = invalidUtf8Bytes.indexOf('X'.charCodeAt(0));
+    expect(placeholderIndex).toBeGreaterThan(-1);
+    invalidUtf8Bytes[placeholderIndex] = 0xff;
+
+    const signatureBuffer = await globalThis.crypto.subtle.sign('Ed25519', keyPair.privateKey, invalidUtf8Bytes);
+
+    const result = await verifyEd25519({
+      account: { address: solanaAddress, publicKey: new Uint8Array(rawPublicKey) },
+      signedMessage: invalidUtf8Bytes,
+      signature: new Uint8Array(signatureBuffer),
+    });
+
+    expect(result.success).toBe(false);
+    expect(result.error).toContain('UTF-8');
+  });
 });
 
 describe('verifyEd25519() with off-chain message v1 signatures', () => {

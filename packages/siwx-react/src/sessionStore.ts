@@ -100,6 +100,29 @@ const INITIAL_STATE: SiwxSessionState = {
 /** `localStorage` key of the persisted session. */
 const SESSION_STORAGE_KEY = 'siwx-react:session';
 
+/** Monotonic generation counter incremented by every new signIn attempt and every reset(). */
+let authAttemptGeneration = 0;
+
+/** Tracks an explicit reset() called before hydration completes so rehydrate() cannot resurrect a cleared session. */
+let resetBeforeHydration = false;
+
+/**
+ * Starts a new sign-in attempt generation, superseding any earlier in-flight sign-in.
+ * @internal
+ */
+export function beginAuthAttempt(): number {
+  authAttemptGeneration += 1;
+  return authAttemptGeneration;
+}
+
+/**
+ * Checks whether a sign-in attempt is still current (neither superseded by a newer signIn nor cancelled by reset).
+ * @internal
+ */
+export function isCurrentAuthAttempt(attemptId: number): boolean {
+  return attemptId === authAttemptGeneration;
+}
+
 /** Storage used when `localStorage` is unavailable (server rendering, blocked storage): stores nothing. */
 const noopStorage: StateStorage = {
   getItem: () => null,
@@ -152,8 +175,8 @@ function withoutStaleSession(
 }
 
 /**
- * Persist storage that ignores writes until the stored session has been restored, so that an early `reset` or
- * `setError` cannot erase it.
+ * Persist storage that ignores intermediate writes until the stored session has been restored, so that an early
+ * `setError` or `setBuilding` cannot erase it. Explicit `reset()` clears storage directly.
  * @internal
  */
 const sessionPersistStorage: PersistStorage<PersistedSession> = {
@@ -206,18 +229,30 @@ export const useSiwxSessionStore = create<SiwxSessionStore>()(
           state.error = null;
         }),
 
-      setAuthenticated: (parsed: ParsedSiwxMessage) =>
+      setAuthenticated: (parsed: ParsedSiwxMessage) => {
+        resetBeforeHydration = false;
+        const nextSession: SiwxClientSession = {
+          address: parsed.address,
+          chainId: parsed.chainId,
+          issuedAt: parsed.issuedAt,
+          expirationTime: parsed.expirationTime,
+          domain: parsed.domain,
+        };
         set((state) => {
           state.status = 'authenticated';
           state.error = null;
-          state.session = {
-            address: parsed.address,
-            chainId: parsed.chainId,
-            issuedAt: parsed.issuedAt,
-            expirationTime: parsed.expirationTime,
-            domain: parsed.domain,
-          };
-        }),
+          state.session = nextSession;
+        });
+        // Persist directly if setAuthenticated runs before hydration completes, since sessionPersistStorage
+        // ignores pre-hydration writes; otherwise a reload would resurrect an older stored session.
+        if (!useSiwxSessionStore.persist.hasHydrated()) {
+          try {
+            jsonStorage?.setItem(SESSION_STORAGE_KEY, { state: { session: nextSession }, version: 0 });
+          } catch {
+            // Best-effort persistence: full or restricted browser storage must not break sign-in state.
+          }
+        }
+      },
 
       setError: (error: string) =>
         set((state) => {
@@ -225,23 +260,36 @@ export const useSiwxSessionStore = create<SiwxSessionStore>()(
           state.error = error;
         }),
 
-      reset: () =>
+      reset: () => {
+        // Invalidate any in-flight signIn attempts and remove persisted storage even before hydration completes
+        // so a signed-out session can never resurrect on a subsequent rehydrate().
+        authAttemptGeneration += 1;
+        if (!useSiwxSessionStore.persist.hasHydrated()) {
+          resetBeforeHydration = true;
+        }
+        jsonStorage?.removeItem(SESSION_STORAGE_KEY);
         set((state) => {
           state.status = 'idle';
           state.session = null;
           state.error = null;
-        }),
+        });
+      },
     })),
     {
       name: SESSION_STORAGE_KEY,
       storage: sessionPersistStorage,
       // Persist only a verified session, never a sign-in in progress.
       partialize: (state) => ({ session: state.status === 'authenticated' ? state.session : null }),
-      // Restore a stored session only into an idle store, and only while it has not expired.
+      // Restore a stored session only into an idle store that was not explicitly reset, and only while unexpired.
       merge: (persisted, current) => {
+        if (resetBeforeHydration) return current;
         const session = (persisted as Partial<SiwxSessionState> | undefined)?.session;
         if (current.status !== 'idle' || !isRestorableSession(session)) return current;
         return { ...current, status: 'authenticated', session, error: null };
+      },
+      // Clear resetBeforeHydration once rehydrate() completes so subsequent rehydrations are not permanently blocked.
+      onRehydrateStorage: () => () => {
+        resetBeforeHydration = false;
       },
       // Hydrated after mount by the hooks, so server and first client render match.
       skipHydration: true,

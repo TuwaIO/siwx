@@ -2,7 +2,7 @@
 
 > **validateMessage**(`fields`, `options?`): [`SiwxValidationResult`](/packages/siwx-core/interfaces/SiwxValidationResult.md)
 
-Defined in: [siwx-core/src/validateMessage.ts:289](https://github.com/TuwaIO/siwx/blob/main/packages/siwx-core/src/validateMessage.ts#L289)
+Defined in: siwx-core/src/validateMessage.ts:290
 
 Validates the format of CAIP-122 message fields and, optionally, a verification policy. Collects every failure
 instead of stopping at the first one.

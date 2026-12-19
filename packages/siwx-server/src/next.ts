@@ -4,14 +4,15 @@
  * @module next
  */
 
-import type { SiwxVerificationPolicy } from '@tuwaio/siwx-core';
-import { generateNonce } from '@tuwaio/siwx-core';
+import type { ParsedSiwxMessage, SiwxVerificationPolicy } from '@tuwaio/siwx-core';
+import { generateNonce, parseMessage, validateMessage } from '@tuwaio/siwx-core';
 
 import { assertSiwxJwtSettings, signSiwxJwt, siwxJwtSubject } from './jwt';
 import { createSiwxJwks } from './jwtKeys';
 import {
   createClearCookie,
   createSessionCookie,
+  isStoredSessionValid,
   issueStatelessDemoNonce,
   parseCookie,
   signStatelessDemoSession,
@@ -34,6 +35,15 @@ import type {
  */
 /** Lifetime of the challenge nonces issued by the `/nonce` routes, in seconds. */
 const NONCE_TTL_SECONDS = 300;
+/** Default cap on in-memory consumed nonces tracked by the stateless demo handler within a nonce window. */
+const DEFAULT_MAX_DEMO_USED_NONCES = 10_000;
+/** Shared UTF-8 encoder for measuring request body byte length consistently across Node and Edge runtimes. */
+const UTF8_ENCODER = new TextEncoder();
+/** Standard JSON response headers for sensitive auth responses that must never be cached by browsers or proxies. */
+const NO_STORE_JSON_HEADERS = {
+  'Content-Type': 'application/json',
+  'Cache-Control': 'no-store',
+} as const;
 
 export interface SiwxApiHandlerOptions {
   /**
@@ -110,8 +120,8 @@ export interface StatelessDemoSiwxHandlerOptions {
   verifyOptions?: Omit<ServerVerifyOptions, 'policy'>;
 
   /**
-   * Token and cookie lifetime in seconds. Defaults to `cookieOptions.maxAge`, then to 1800 (30 minutes). A message
-   * `expirationTime`, when present, sets the token expiry instead.
+   * Maximum token and cookie lifetime in seconds. Defaults to `cookieOptions.maxAge`, then to 1800 (30 minutes).
+   * A message `expirationTime`, when present, cannot exceed this TTL.
    */
   ttlSeconds?: number;
 }
@@ -179,14 +189,16 @@ export function createSiwxApiHandler(options: SiwxApiHandlerOptions) {
         if (!sessionId) {
           return new Response(JSON.stringify(null), {
             status: 200,
-            headers: { 'Content-Type': 'application/json' },
+            headers: NO_STORE_JSON_HEADERS,
           });
         }
 
         const record = await options.sessionStore.get(sessionId);
-        return new Response(JSON.stringify(record?.session ?? null), {
+        // Re-check expirationTime and active policy on read so expired or newly disallowed sessions are rejected immediately.
+        const session = isStoredSessionValid(record, options.policy) ? record.session : null;
+        return new Response(JSON.stringify(session), {
           status: 200,
-          headers: { 'Content-Type': 'application/json' },
+          headers: NO_STORE_JSON_HEADERS,
         });
       }
 
@@ -196,7 +208,7 @@ export function createSiwxApiHandler(options: SiwxApiHandlerOptions) {
         await options.nonceStore.issue({ nonce, ttlSeconds: NONCE_TTL_SECONDS });
         return new Response(JSON.stringify({ nonce }), {
           status: 200,
-          headers: { 'Content-Type': 'application/json' },
+          headers: NO_STORE_JSON_HEADERS,
         });
       }
 
@@ -211,7 +223,8 @@ export function createSiwxApiHandler(options: SiwxApiHandlerOptions) {
         }
 
         const rawBody = await req.text();
-        if (rawBody.length > maxPayloadBytes) {
+        // Measure UTF-8 byte length rather than UTF-16 code units so multibyte payloads cannot bypass the byte cap.
+        if (UTF8_ENCODER.encode(rawBody).byteLength > maxPayloadBytes) {
           return new Response(JSON.stringify({ error: 'Payload Too Large' }), {
             status: 413,
             headers: { 'Content-Type': 'application/json' },
@@ -240,6 +253,38 @@ export function createSiwxApiHandler(options: SiwxApiHandlerOptions) {
           signature: rawParsed.signature,
         };
 
+        let parsed: ParsedSiwxMessage | undefined;
+        try {
+          parsed = parseMessage(payload.message);
+        } catch {
+          // Unparseable messages are rejected inside verifySiwxPayload before any signature or RPC work.
+        }
+
+        let consumedNonce: string | undefined;
+        if (parsed) {
+          const validation = validateMessage(parsed, {
+            skipExpiration: options.verifyOptions?.skipExpiration,
+            policy: options.policy,
+          });
+          if (!validation.valid) {
+            return new Response(JSON.stringify({ error: `Validation failed: ${validation.errors.join(', ')}` }), {
+              status: 401,
+              headers: { 'Content-Type': 'application/json' },
+            });
+          }
+
+          // Consume the nonce before signature verification so unissued or replayed nonces cannot trigger
+          // on-chain EIP-1271 / ERC-6492 eth_call requests via verifyOptions.publicClient.
+          const nonceConsumed = await options.nonceStore.consume({ nonce: parsed.nonce });
+          if (!nonceConsumed) {
+            return new Response(JSON.stringify({ error: 'Nonce replay detected or nonce expired' }), {
+              status: 401,
+              headers: { 'Content-Type': 'application/json' },
+            });
+          }
+          consumedNonce = parsed.nonce;
+        }
+
         const result = await verifySiwxPayload(payload, {
           ...options.verifyOptions,
           policy: options.policy,
@@ -252,28 +297,48 @@ export function createSiwxApiHandler(options: SiwxApiHandlerOptions) {
           });
         }
 
-        // Atomically consume nonce
-        const nonceConsumed = await options.nonceStore.consume({ nonce: result.data.nonce });
-        if (!nonceConsumed) {
-          return new Response(JSON.stringify({ error: 'Nonce replay detected or nonce expired' }), {
-            status: 401,
-            headers: { 'Content-Type': 'application/json' },
-          });
+        // Consume nonce if it was not already consumed above (e.g. mocked verifySiwxPayload).
+        if (consumedNonce !== result.data.nonce) {
+          const nonceConsumed = await options.nonceStore.consume({ nonce: result.data.nonce });
+          if (!nonceConsumed) {
+            return new Response(JSON.stringify({ error: 'Nonce replay detected or nonce expired' }), {
+              status: 401,
+              headers: { 'Content-Type': 'application/json' },
+            });
+          }
         }
 
         const session = toSession(result.data, result.method);
-        const record = await options.sessionStore.create({ session, ttlSeconds });
+        let effectiveTtlSeconds = ttlSeconds;
+        if (session.expirationTime !== undefined) {
+          const remainingMs = Date.parse(session.expirationTime) - Date.now();
+          if (!Number.isFinite(remainingMs) || remainingMs <= 0) {
+            return new Response(JSON.stringify({ error: 'Session expired' }), {
+              status: 401,
+              headers: { 'Content-Type': 'application/json' },
+            });
+          }
+          // Cap store TTL and cookie Max-Age to the signed message's expirationTime so the session cannot outlive it.
+          effectiveTtlSeconds = Math.min(ttlSeconds, Math.ceil(remainingMs / 1000));
+        }
+
+        const previousSessionId = parseCookie(req.headers.get('cookie'), cookieName);
+        const record = await options.sessionStore.create({ session, ttlSeconds: effectiveTtlSeconds });
+        // Revoke any prior session carried on the re-authenticating request so superseded session cookies cannot be reused.
+        if (previousSessionId && previousSessionId !== record.id) {
+          await options.sessionStore.revoke(previousSessionId);
+        }
 
         const cookieHeader = createSessionCookie(record.id, {
           ...options.cookieOptions,
           name: cookieName,
-          maxAge: ttlSeconds,
+          maxAge: effectiveTtlSeconds,
         });
 
         return new Response(JSON.stringify(session), {
           status: 200,
           headers: {
-            'Content-Type': 'application/json',
+            ...NO_STORE_JSON_HEADERS,
             'Set-Cookie': cookieHeader,
           },
         });
@@ -283,7 +348,7 @@ export function createSiwxApiHandler(options: SiwxApiHandlerOptions) {
       if (jwt && req.method === 'GET' && action === 'token') {
         const sessionId = parseCookie(req.headers.get('cookie'), cookieName);
         const record = sessionId ? await options.sessionStore.get(sessionId) : null;
-        if (!record) {
+        if (!isStoredSessionValid(record, options.policy)) {
           return new Response(JSON.stringify({ error: 'Not signed in' }), {
             status: 401,
             headers: { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' },
@@ -333,7 +398,7 @@ export function createSiwxApiHandler(options: SiwxApiHandlerOptions) {
         return new Response(JSON.stringify({ success: true }), {
           status: 200,
           headers: {
-            'Content-Type': 'application/json',
+            ...NO_STORE_JSON_HEADERS,
             'Set-Cookie': createClearCookie({ ...options.cookieOptions, name: cookieName }),
           },
         });
@@ -409,8 +474,15 @@ export function createStatelessDemoSiwxHandler(options: StatelessDemoSiwxHandler
   const cookieName = options.cookieOptions?.name || 'siwx-session-v2';
   const ttlSeconds = options.ttlSeconds ?? (options.cookieOptions?.maxAge || 1800); // 30 minutes default
   const maxPayloadBytes = options.demoLimits?.maxTransactionPayloadBytes ?? 65536; // 64 KB default request boundary limit
+  // Fall back to the finite default cap if maxUsedNonces is non-finite so NaN/Infinity cannot disable memory bounds.
+  const rawMaxUsedNonces = options.demoLimits?.maxUsedNonces;
+  const maxUsedNonces =
+    typeof rawMaxUsedNonces === 'number' && Number.isFinite(rawMaxUsedNonces)
+      ? Math.max(1, Math.floor(rawMaxUsedNonces))
+      : DEFAULT_MAX_DEMO_USED_NONCES;
 
   // Nonces accepted by this handler instance, kept until they expire. Stateless nonces are otherwise reusable.
+  // Bounded to maxUsedNonces and fail-closed when full so an attacker cannot force replay via eviction or exhaust memory.
   const usedNonces = new Map<string, number>();
   const consumeNonce = (nonce: string): boolean => {
     const now = Date.now();
@@ -418,6 +490,7 @@ export function createStatelessDemoSiwxHandler(options: StatelessDemoSiwxHandler
       if (expiresAt < now) usedNonces.delete(usedNonce);
     }
     if (usedNonces.has(nonce)) return false;
+    if (usedNonces.size >= maxUsedNonces) return false;
     usedNonces.set(nonce, now + NONCE_TTL_SECONDS * 1000);
     return true;
   };
@@ -434,14 +507,14 @@ export function createStatelessDemoSiwxHandler(options: StatelessDemoSiwxHandler
         if (!token) {
           return new Response(JSON.stringify(null), {
             status: 200,
-            headers: { 'Content-Type': 'application/json' },
+            headers: NO_STORE_JSON_HEADERS,
           });
         }
 
         const session = await verifyStatelessDemoSession(token, options.signingSecret, options.policy);
         return new Response(JSON.stringify(session), {
           status: 200,
-          headers: { 'Content-Type': 'application/json' },
+          headers: NO_STORE_JSON_HEADERS,
         });
       }
 
@@ -450,7 +523,7 @@ export function createStatelessDemoSiwxHandler(options: StatelessDemoSiwxHandler
         const nonce = await issueStatelessDemoNonce(options.signingSecret, NONCE_TTL_SECONDS);
         return new Response(JSON.stringify({ nonce }), {
           status: 200,
-          headers: { 'Content-Type': 'application/json' },
+          headers: NO_STORE_JSON_HEADERS,
         });
       }
 
@@ -465,7 +538,8 @@ export function createStatelessDemoSiwxHandler(options: StatelessDemoSiwxHandler
         }
 
         const rawBody = await req.text();
-        if (rawBody.length > maxPayloadBytes) {
+        // Measure UTF-8 byte length rather than UTF-16 code units so multibyte payloads cannot bypass the byte cap.
+        if (UTF8_ENCODER.encode(rawBody).byteLength > maxPayloadBytes) {
           return new Response(JSON.stringify({ error: 'Payload Too Large' }), {
             status: 413,
             headers: { 'Content-Type': 'application/json' },
@@ -494,6 +568,38 @@ export function createStatelessDemoSiwxHandler(options: StatelessDemoSiwxHandler
           signature: rawParsed.signature,
         };
 
+        let parsed: ParsedSiwxMessage | undefined;
+        try {
+          parsed = parseMessage(payload.message);
+        } catch {
+          // Unparseable messages are rejected inside verifySiwxPayload before any signature or RPC work.
+        }
+
+        let consumedNonce: string | undefined;
+        if (parsed) {
+          const validation = validateMessage(parsed, {
+            skipExpiration: options.verifyOptions?.skipExpiration,
+            policy: options.policy,
+          });
+          if (!validation.valid) {
+            return new Response(JSON.stringify({ error: `Validation failed: ${validation.errors.join(', ')}` }), {
+              status: 401,
+              headers: { 'Content-Type': 'application/json' },
+            });
+          }
+
+          // Validate and consume the stateless nonce before signature verification so unissued or replayed
+          // nonces cannot trigger on-chain EIP-1271 / ERC-6492 eth_call requests.
+          const isNonceValid = await verifyStatelessDemoNonce(parsed.nonce, options.signingSecret);
+          if (!isNonceValid || !consumeNonce(parsed.nonce)) {
+            return new Response(JSON.stringify({ error: 'Nonce replay detected or nonce expired' }), {
+              status: 401,
+              headers: { 'Content-Type': 'application/json' },
+            });
+          }
+          consumedNonce = parsed.nonce;
+        }
+
         const result = await verifySiwxPayload(payload, {
           ...options.verifyOptions,
           policy: options.policy,
@@ -506,28 +612,43 @@ export function createStatelessDemoSiwxHandler(options: StatelessDemoSiwxHandler
           });
         }
 
-        // Accept only nonces issued by /nonce that have not expired, once per handler instance
-        const isNonceValid = await verifyStatelessDemoNonce(result.data.nonce, options.signingSecret);
-        if (!isNonceValid || !consumeNonce(result.data.nonce)) {
-          return new Response(JSON.stringify({ error: 'Nonce replay detected or nonce expired' }), {
-            status: 401,
-            headers: { 'Content-Type': 'application/json' },
-          });
+        // Accept only nonces issued by /nonce that have not expired, once per handler instance.
+        if (consumedNonce !== result.data.nonce) {
+          const isNonceValid = await verifyStatelessDemoNonce(result.data.nonce, options.signingSecret);
+          if (!isNonceValid || !consumeNonce(result.data.nonce)) {
+            return new Response(JSON.stringify({ error: 'Nonce replay detected or nonce expired' }), {
+              status: 401,
+              headers: { 'Content-Type': 'application/json' },
+            });
+          }
         }
 
         const session = toSession(result.data);
-        const signedToken = await signStatelessDemoSession(session, options.signingSecret, ttlSeconds);
+        let effectiveTtlSeconds = ttlSeconds;
+        if (session.expirationTime !== undefined) {
+          const remainingMs = Date.parse(session.expirationTime) - Date.now();
+          if (!Number.isFinite(remainingMs) || remainingMs <= 0) {
+            return new Response(JSON.stringify({ error: 'Session expired' }), {
+              status: 401,
+              headers: { 'Content-Type': 'application/json' },
+            });
+          }
+          // Cap token and cookie lifetime to the earlier of session.expirationTime and ttlSeconds.
+          effectiveTtlSeconds = Math.min(ttlSeconds, Math.ceil(remainingMs / 1000));
+        }
+
+        const signedToken = await signStatelessDemoSession(session, options.signingSecret, effectiveTtlSeconds);
 
         const cookieHeader = createSessionCookie(signedToken, {
           ...options.cookieOptions,
           name: cookieName,
-          maxAge: ttlSeconds,
+          maxAge: effectiveTtlSeconds,
         });
 
         return new Response(JSON.stringify(session), {
           status: 200,
           headers: {
-            'Content-Type': 'application/json',
+            ...NO_STORE_JSON_HEADERS,
             'Set-Cookie': cookieHeader,
           },
         });
@@ -538,7 +659,7 @@ export function createStatelessDemoSiwxHandler(options: StatelessDemoSiwxHandler
         return new Response(JSON.stringify({ success: true }), {
           status: 200,
           headers: {
-            'Content-Type': 'application/json',
+            ...NO_STORE_JSON_HEADERS,
             'Set-Cookie': createClearCookie({ ...options.cookieOptions, name: cookieName }),
           },
         });

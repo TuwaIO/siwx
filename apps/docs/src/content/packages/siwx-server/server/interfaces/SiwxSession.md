@@ -1,6 +1,6 @@
 # SiwxSession
 
-Defined in: [siwx-server/src/types.ts:70](https://github.com/TuwaIO/siwx/blob/main/packages/siwx-server/src/types.ts#L70)
+Defined in: siwx-server/src/types.ts:70
 
 Serializable session derived from a verified CAIP-122 message (see [toSession](/packages/siwx-server/server/functions/toSession.md)). Returned as JSON by the
 `verify` and `session` endpoints of `@tuwaio/siwx-server/next`.
@@ -11,7 +11,7 @@ Serializable session derived from a verified CAIP-122 message (see [toSession](/
 
 > **address**: `string`
 
-Defined in: [siwx-server/src/types.ts:72](https://github.com/TuwaIO/siwx/blob/main/packages/siwx-server/src/types.ts#L72)
+Defined in: siwx-server/src/types.ts:72
 
 The verified CAIP-10 blockchain address.
 
@@ -21,7 +21,7 @@ The verified CAIP-10 blockchain address.
 
 > **chainId**: `string`
 
-Defined in: [siwx-server/src/types.ts:74](https://github.com/TuwaIO/siwx/blob/main/packages/siwx-server/src/types.ts#L74)
+Defined in: siwx-server/src/types.ts:74
 
 The CAIP-2 chain ID the session is bound to.
 
@@ -31,7 +31,7 @@ The CAIP-2 chain ID the session is bound to.
 
 > **domain**: `string`
 
-Defined in: [siwx-server/src/types.ts:76](https://github.com/TuwaIO/siwx/blob/main/packages/siwx-server/src/types.ts#L76)
+Defined in: siwx-server/src/types.ts:76
 
 The domain that issued the session.
 
@@ -41,7 +41,7 @@ The domain that issued the session.
 
 > `optional` **expirationTime?**: `string`
 
-Defined in: [siwx-server/src/types.ts:82](https://github.com/TuwaIO/siwx/blob/main/packages/siwx-server/src/types.ts#L82)
+Defined in: siwx-server/src/types.ts:82
 
 ISO 8601 timestamp when the session expires, if set.
 
@@ -51,7 +51,7 @@ ISO 8601 timestamp when the session expires, if set.
 
 > **issuedAt**: `string`
 
-Defined in: [siwx-server/src/types.ts:80](https://github.com/TuwaIO/siwx/blob/main/packages/siwx-server/src/types.ts#L80)
+Defined in: siwx-server/src/types.ts:80
 
 ISO 8601 timestamp when the session was issued.
 
@@ -61,7 +61,7 @@ ISO 8601 timestamp when the session was issued.
 
 > **nonce**: `string`
 
-Defined in: [siwx-server/src/types.ts:78](https://github.com/TuwaIO/siwx/blob/main/packages/siwx-server/src/types.ts#L78)
+Defined in: siwx-server/src/types.ts:78
 
 The nonce of the signed message. It must be single-use: consume it in a [SiwxNonceStore](/packages/siwx-server/server/interfaces/SiwxNonceStore.md).
 
@@ -71,7 +71,7 @@ The nonce of the signed message. It must be single-use: consume it in a [SiwxNon
 
 > `optional` **verificationMethod?**: [`SiwxVerificationMethod`](/packages/siwx-server/server/type-aliases/SiwxVerificationMethod.md)
 
-Defined in: [siwx-server/src/types.ts:88](https://github.com/TuwaIO/siwx/blob/main/packages/siwx-server/src/types.ts#L88)
+Defined in: siwx-server/src/types.ts:88
 
 How the signature was verified (see [SiwxVerificationMethod](/packages/siwx-server/server/type-aliases/SiwxVerificationMethod.md)). Set by `createSiwxApiHandler`; in your own
 handlers, pass `result.method` of [verifySiwxPayload](/packages/siwx-server/server/functions/verifySiwxPayload.md) to [toSession](/packages/siwx-server/server/functions/toSession.md). [siwxJwtSubject](/packages/siwx-server/server/functions/siwxJwtSubject.md) reads

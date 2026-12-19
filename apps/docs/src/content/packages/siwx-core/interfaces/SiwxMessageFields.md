@@ -1,6 +1,6 @@
 # SiwxMessageFields
 
-Defined in: [types.ts:33](https://github.com/TuwaIO/siwx/blob/main/packages/siwx-core/src/types.ts#L33)
+Defined in: types.ts:33
 
 Fields of a CAIP-122 sign-in message. They are the input of `buildMessage` and the output of
 `parseMessage`; `validateMessage` checks their format.
@@ -11,7 +11,7 @@ Fields of a CAIP-122 sign-in message. They are the input of `buildMessage` and t
 
 > **address**: `string`
 
-Defined in: [types.ts:44](https://github.com/TuwaIO/siwx/blob/main/packages/siwx-core/src/types.ts#L44)
+Defined in: types.ts:44
 
 CAIP-10 account ID of the signer: `{namespace}:{chainReference}:{address}`.
 
@@ -27,7 +27,7 @@ CAIP-10 account ID of the signer: `{namespace}:{chainReference}:{address}`.
 
 > **chainId**: `` `solana:${string}` `` \| `` `eip155:${string}` ``
 
-Defined in: [types.ts:68](https://github.com/TuwaIO/siwx/blob/main/packages/siwx-core/src/types.ts#L68)
+Defined in: types.ts:68
 
 CAIP-2 chain ID the session is bound to.
 
@@ -43,7 +43,7 @@ CAIP-2 chain ID the session is bound to.
 
 > **domain**: `string`
 
-Defined in: [types.ts:38](https://github.com/TuwaIO/siwx/blob/main/packages/siwx-core/src/types.ts#L38)
+Defined in: types.ts:38
 
 RFC 3986 authority (host and optional port) requesting the sign-in, without a scheme.
 
@@ -59,7 +59,7 @@ RFC 3986 authority (host and optional port) requesting the sign-in, without a sc
 
 > `optional` **expirationTime?**: `string`
 
-Defined in: [types.ts:86](https://github.com/TuwaIO/siwx/blob/main/packages/siwx-core/src/types.ts#L86)
+Defined in: types.ts:86
 
 Optional ISO 8601 date-time after which the signed message is no longer valid.
 
@@ -69,7 +69,7 @@ Optional ISO 8601 date-time after which the signed message is no longer valid.
 
 > **issuedAt**: `string`
 
-Defined in: [types.ts:81](https://github.com/TuwaIO/siwx/blob/main/packages/siwx-core/src/types.ts#L81)
+Defined in: types.ts:81
 
 ISO 8601 date-time when the message was created.
 
@@ -85,7 +85,7 @@ ISO 8601 date-time when the message was created.
 
 > **nonce**: `string`
 
-Defined in: [types.ts:75](https://github.com/TuwaIO/siwx/blob/main/packages/siwx-core/src/types.ts#L75)
+Defined in: types.ts:75
 
 Random value that binds the signature to one sign-in attempt and prevents replay. `validateMessage`
 requires at least 8 alphanumeric characters; `generateNonce` returns 32 hex characters.
@@ -102,7 +102,7 @@ requires at least 8 alphanumeric characters; `generateNonce` returns 32 hex char
 
 > `optional` **notBefore?**: `string`
 
-Defined in: [types.ts:92](https://github.com/TuwaIO/siwx/blob/main/packages/siwx-core/src/types.ts#L92)
+Defined in: types.ts:92
 
 Optional ISO 8601 date-time before which the signed message is not yet valid. `validateMessage` rejects the
 message until then.
@@ -113,7 +113,7 @@ message until then.
 
 > `optional` **requestId?**: `string`
 
-Defined in: [types.ts:97](https://github.com/TuwaIO/siwx/blob/main/packages/siwx-core/src/types.ts#L97)
+Defined in: types.ts:97
 
 Optional system-specific identifier of the request.
 
@@ -123,7 +123,7 @@ Optional system-specific identifier of the request.
 
 > `optional` **resources?**: `string`[]
 
-Defined in: [types.ts:102](https://github.com/TuwaIO/siwx/blob/main/packages/siwx-core/src/types.ts#L102)
+Defined in: types.ts:102
 
 Optional list of URIs the user wishes to have resolved as part of the sign-in.
 
@@ -133,7 +133,7 @@ Optional list of URIs the user wishes to have resolved as part of the sign-in.
 
 > `optional` **statement?**: `string`
 
-Defined in: [types.ts:50](https://github.com/TuwaIO/siwx/blob/main/packages/siwx-core/src/types.ts#L50)
+Defined in: types.ts:50
 
 Optional human-readable statement shown to the user. Must be a single line: `validateMessage`
 rejects statements that contain `\n`.
@@ -144,7 +144,7 @@ rejects statements that contain `\n`.
 
 > **uri**: `string`
 
-Defined in: [types.ts:57](https://github.com/TuwaIO/siwx/blob/main/packages/siwx-core/src/types.ts#L57)
+Defined in: types.ts:57
 
 RFC 3986 URI of the resource that is the subject of the sign-in. `validateMessage` requires an
 `http://` or `https://` URI.
@@ -161,6 +161,6 @@ RFC 3986 URI of the resource that is the subject of the sign-in. `validateMessag
 
 > **version**: `"1"`
 
-Defined in: [types.ts:62](https://github.com/TuwaIO/siwx/blob/main/packages/siwx-core/src/types.ts#L62)
+Defined in: types.ts:62
 
 Version of the CAIP-122 message format. Always `"1"`.

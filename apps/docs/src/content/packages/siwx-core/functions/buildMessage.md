@@ -2,7 +2,7 @@
 
 > **buildMessage**(`fields`): `string`
 
-Defined in: [buildMessage.ts:38](https://github.com/TuwaIO/siwx/blob/main/packages/siwx-core/src/buildMessage.ts#L38)
+Defined in: buildMessage.ts:38
 
 Formats CAIP-122 message fields into the plain-text message that the wallet signs (the EIP-4361 layout used by
 CAIP-122). Optional fields are omitted when empty.

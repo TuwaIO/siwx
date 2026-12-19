@@ -93,15 +93,16 @@ describe('useSiwxSessionStore persistence', () => {
     expect(localStorage.getItem(STORAGE_KEY)).toBeNull();
   });
 
-  it('keeps the stored session when the store is reset before rehydration', async () => {
+  it('clears the stored session when reset is called before rehydration so it does not resurrect', async () => {
     storeSession(SESSION);
     const store = await loadStore();
 
     store.getState().reset();
-    expect(readStoredSession()).toEqual(SESSION);
+    expect(readStoredSession()).toBeUndefined();
 
     await store.persist.rehydrate();
-    expect(store.getState().status).toBe('authenticated');
+    expect(store.getState().status).toBe('idle');
+    expect(store.getState().session).toBeNull();
   });
 
   it('saves only an authenticated session and clears it on reset', async () => {
@@ -122,5 +123,58 @@ describe('useSiwxSessionStore persistence', () => {
 
     store.getState().reset();
     expect(readStoredSession()).toBeNull();
+  });
+
+  it('persists setAuthenticated called before rehydration so reload never resurrects an older stored session', async () => {
+    const olderSession = {
+      ...SESSION,
+      address: 'eip155:1:0x1111111111111111111111111111111111111111',
+    };
+    const newerSession = {
+      ...SESSION,
+      address: 'eip155:1:0x2222222222222222222222222222222222222222',
+    };
+    storeSession(olderSession);
+
+    const store = await loadStore();
+    expect(store.persist.hasHydrated()).toBe(false);
+
+    // Authenticate before rehydrate() completes
+    store.getState().setAuthenticated({
+      ...newerSession,
+      chainId: 'eip155:1',
+      uri: 'https://app.tuwa.io',
+      version: '1',
+      nonce: 'new_nonce_123456',
+    });
+
+    // Storage must already hold the new session even before rehydrate() runs
+    expect(readStoredSession()).toEqual(newerSession);
+
+    await store.persist.rehydrate();
+    expect(store.getState().session).toEqual(newerSession);
+    expect(readStoredSession()).toEqual(newerSession);
+
+    // Simulate a full page reload and verify the newer session is restored, not the older one
+    const reloaded = await loadStore();
+    await reloaded.persist.rehydrate();
+    expect(reloaded.getState().status).toBe('authenticated');
+    expect(reloaded.getState().session).toEqual(newerSession);
+  });
+
+  it('clears resetBeforeHydration once rehydrate completes so subsequent rehydrations are not permanently blocked', async () => {
+    storeSession(SESSION);
+    const store = await loadStore();
+
+    store.getState().reset();
+    await store.persist.rehydrate();
+    expect(store.getState().status).toBe('idle');
+    expect(store.getState().session).toBeNull();
+
+    // After hydration finished, a new persisted session can be rehydrated normally
+    storeSession(SESSION);
+    await store.persist.rehydrate();
+    expect(store.getState().status).toBe('authenticated');
+    expect(store.getState().session).toEqual(SESSION);
   });
 });

@@ -1,6 +1,6 @@
 # SiwxIssuedAtFutureError
 
-Defined in: [errors.ts:219](https://github.com/TuwaIO/siwx/blob/main/packages/siwx-core/src/errors.ts#L219)
+Defined in: errors.ts:219
 
 Policy violation: the message `issuedAt` lies in the future beyond the allowed clock skew.
 Code: `SIWX_ISSUED_AT_FUTURE`. Not thrown by SIWX itself; see [SiwxPolicyViolationError](/packages/siwx-core/classes/SiwxPolicyViolationError.md).
@@ -15,7 +15,7 @@ Code: `SIWX_ISSUED_AT_FUTURE`. Not thrown by SIWX itself; see [SiwxPolicyViolati
 
 > **new SiwxIssuedAtFutureError**(`issuedAt`, `clockSkewSeconds`): `SiwxIssuedAtFutureError`
 
-Defined in: [errors.ts:224](https://github.com/TuwaIO/siwx/blob/main/packages/siwx-core/src/errors.ts#L224)
+Defined in: errors.ts:224
 
 #### Parameters
 
@@ -45,7 +45,7 @@ The allowed clock skew, in seconds.
 
 > `readonly` **clockSkewSeconds**: `number`
 
-Defined in: [errors.ts:226](https://github.com/TuwaIO/siwx/blob/main/packages/siwx-core/src/errors.ts#L226)
+Defined in: errors.ts:226
 
 The allowed clock skew, in seconds.
 
@@ -55,7 +55,7 @@ The allowed clock skew, in seconds.
 
 > `readonly` **code**: `string` = `'SIWX_ERROR'`
 
-Defined in: [errors.ts:18](https://github.com/TuwaIO/siwx/blob/main/packages/siwx-core/src/errors.ts#L18)
+Defined in: errors.ts:18
 
 Machine-readable error code, for example `SIWX_PARSE_ERROR`. Each subclass passes its own code;
 `SIWX_ERROR` is used only by the base class.
@@ -70,6 +70,6 @@ Machine-readable error code, for example `SIWX_PARSE_ERROR`. Each subclass passe
 
 > `readonly` **issuedAt**: `string`
 
-Defined in: [errors.ts:225](https://github.com/TuwaIO/siwx/blob/main/packages/siwx-core/src/errors.ts#L225)
+Defined in: errors.ts:225
 
 The `issuedAt` found in the message.

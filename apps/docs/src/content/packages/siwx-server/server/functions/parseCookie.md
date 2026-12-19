@@ -2,10 +2,10 @@
 
 > **parseCookie**(`cookieHeader`, `name`): `string` \| `null`
 
-Defined in: [siwx-server/src/server.ts:380](https://github.com/TuwaIO/siwx/blob/main/packages/siwx-server/src/server.ts#L380)
+Defined in: siwx-server/src/server.ts:399
 
-Reads one cookie from a `Cookie` request header. Pairs must be separated by `"; "`; values are returned as-is,
-without URL-decoding.
+Reads one cookie from a `Cookie` request header. Pairs may be separated by `;` with optional whitespace; values are
+returned as-is (with surrounding optional whitespace trimmed), without URL-decoding.
 
 ## Parameters
 

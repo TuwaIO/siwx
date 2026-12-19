@@ -1,6 +1,6 @@
 # SiwxNotBeforeError
 
-Defined in: [errors.ts:240](https://github.com/TuwaIO/siwx/blob/main/packages/siwx-core/src/errors.ts#L240)
+Defined in: errors.ts:240
 
 Policy violation: the message `notBefore` has not been reached yet. Code: `SIWX_NOT_BEFORE`.
 Not thrown by SIWX itself; see [SiwxPolicyViolationError](/packages/siwx-core/classes/SiwxPolicyViolationError.md).
@@ -15,7 +15,7 @@ Not thrown by SIWX itself; see [SiwxPolicyViolationError](/packages/siwx-core/cl
 
 > **new SiwxNotBeforeError**(`notBefore`): `SiwxNotBeforeError`
 
-Defined in: [errors.ts:244](https://github.com/TuwaIO/siwx/blob/main/packages/siwx-core/src/errors.ts#L244)
+Defined in: errors.ts:244
 
 #### Parameters
 
@@ -39,7 +39,7 @@ The `notBefore` found in the message.
 
 > `readonly` **code**: `string` = `'SIWX_ERROR'`
 
-Defined in: [errors.ts:18](https://github.com/TuwaIO/siwx/blob/main/packages/siwx-core/src/errors.ts#L18)
+Defined in: errors.ts:18
 
 Machine-readable error code, for example `SIWX_PARSE_ERROR`. Each subclass passes its own code;
 `SIWX_ERROR` is used only by the base class.
@@ -54,6 +54,6 @@ Machine-readable error code, for example `SIWX_PARSE_ERROR`. Each subclass passe
 
 > `readonly` **notBefore**: `string`
 
-Defined in: [errors.ts:244](https://github.com/TuwaIO/siwx/blob/main/packages/siwx-core/src/errors.ts#L244)
+Defined in: errors.ts:244
 
 The `notBefore` found in the message.

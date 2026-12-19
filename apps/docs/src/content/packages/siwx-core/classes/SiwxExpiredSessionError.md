@@ -1,6 +1,6 @@
 # SiwxExpiredSessionError
 
-Defined in: [errors.ts:79](https://github.com/TuwaIO/siwx/blob/main/packages/siwx-core/src/errors.ts#L79)
+Defined in: errors.ts:79
 
 Signals that the message `expirationTime` has passed. Code: `SIWX_EXPIRED_SESSION`.
 
@@ -17,7 +17,7 @@ verifiers. Provided for applications that want to throw a typed error from their
 
 > **new SiwxExpiredSessionError**(`expirationTime`): `SiwxExpiredSessionError`
 
-Defined in: [errors.ts:83](https://github.com/TuwaIO/siwx/blob/main/packages/siwx-core/src/errors.ts#L83)
+Defined in: errors.ts:83
 
 #### Parameters
 
@@ -41,7 +41,7 @@ The ISO 8601 timestamp when the session expired.
 
 > `readonly` **code**: `string` = `'SIWX_ERROR'`
 
-Defined in: [errors.ts:18](https://github.com/TuwaIO/siwx/blob/main/packages/siwx-core/src/errors.ts#L18)
+Defined in: errors.ts:18
 
 Machine-readable error code, for example `SIWX_PARSE_ERROR`. Each subclass passes its own code;
 `SIWX_ERROR` is used only by the base class.
@@ -56,6 +56,6 @@ Machine-readable error code, for example `SIWX_PARSE_ERROR`. Each subclass passe
 
 > `readonly` **expirationTime**: `string`
 
-Defined in: [errors.ts:83](https://github.com/TuwaIO/siwx/blob/main/packages/siwx-core/src/errors.ts#L83)
+Defined in: errors.ts:83
 
 The ISO 8601 timestamp when the session expired.

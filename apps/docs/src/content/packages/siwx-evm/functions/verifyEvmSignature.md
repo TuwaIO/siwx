@@ -2,7 +2,7 @@
 
 > **verifyEvmSignature**(`message`, `signature`, `options?`): `Promise`\<[`EvmVerifyResult`](/packages/siwx-evm/interfaces/EvmVerifyResult.md)\>
 
-Defined in: [siwx-evm/src/verify.ts:198](https://github.com/TuwaIO/siwx/blob/main/packages/siwx-evm/src/verify.ts#L198)
+Defined in: siwx-evm/src/verify.ts:200
 
 Verifies an `eip155` CAIP-122 signature from an EOA or a smart contract wallet.
 

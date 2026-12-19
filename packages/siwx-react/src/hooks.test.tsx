@@ -187,4 +187,141 @@ describe('useSiwx()', () => {
       'authenticated',
     ]);
   });
+
+  it('ignores a stale signIn completion after signOut is called mid-flight', async () => {
+    let resolveVerifier!: (session: { domain: string; address: string; chainId: string; issuedAt: string }) => void;
+    const onSuccess = vi.fn();
+
+    const { result: siwxHook } = renderHook(() => useSiwx());
+    const { result: sessionHook } = renderHook(() => useSiwxSession());
+
+    const signInPromise = siwxHook.current.signIn({
+      signer: vi.fn().mockResolvedValue('0xsignature123'),
+      verifier: () =>
+        new Promise((resolve) => {
+          resolveVerifier = resolve;
+        }),
+      fields: {
+        domain: 'app.tuwa.io',
+        address: 'eip155:1:0xAb5801a7D398351b8bE11C439e05C5B3259aeC9B',
+        uri: 'https://app.tuwa.io',
+        chainId: 'eip155:1',
+      },
+      onSuccess,
+    });
+
+    await act(async () => {
+      await Promise.resolve();
+      siwxHook.current.signOut();
+    });
+
+    await act(async () => {
+      resolveVerifier({
+        domain: 'app.tuwa.io',
+        address: 'eip155:1:0xAb5801a7D398351b8bE11C439e05C5B3259aeC9B',
+        chainId: 'eip155:1',
+        issuedAt: '2026-08-06T08:00:00.000Z',
+      });
+      await signInPromise;
+    });
+
+    expect(sessionHook.current.status).toBe('idle');
+    expect(sessionHook.current.session).toBeNull();
+    expect(onSuccess).not.toHaveBeenCalled();
+  });
+
+  it('ignores an older concurrent signIn when a newer signIn succeeds', async () => {
+    const addressA = 'eip155:1:0x1111111111111111111111111111111111111111';
+    const addressB = 'eip155:1:0x2222222222222222222222222222222222222222';
+    let resolveFirstVerifier!: (session: {
+      domain: string;
+      address: string;
+      chainId: string;
+      issuedAt: string;
+    }) => void;
+    const onSuccessA = vi.fn();
+    const onSuccessB = vi.fn();
+
+    const { result: siwxHook } = renderHook(() => useSiwx());
+    const { result: sessionHook } = renderHook(() => useSiwxSession());
+
+    const firstPromise = siwxHook.current.signIn({
+      signer: vi.fn().mockResolvedValue('0xsigA'),
+      verifier: () =>
+        new Promise((resolve) => {
+          resolveFirstVerifier = resolve;
+        }),
+      fields: {
+        domain: 'app.tuwa.io',
+        address: addressA,
+        uri: 'https://app.tuwa.io',
+        chainId: 'eip155:1',
+      },
+      onSuccess: onSuccessA,
+    });
+
+    await act(async () => {
+      await Promise.resolve();
+      await siwxHook.current.signIn({
+        signer: vi.fn().mockResolvedValue('0xsigB'),
+        verifier: vi.fn().mockResolvedValue({
+          domain: 'app.tuwa.io',
+          address: addressB,
+          chainId: 'eip155:1',
+          issuedAt: '2026-08-06T08:00:00.000Z',
+        }),
+        fields: {
+          domain: 'app.tuwa.io',
+          address: addressB,
+          uri: 'https://app.tuwa.io',
+          chainId: 'eip155:1',
+        },
+        onSuccess: onSuccessB,
+      });
+    });
+
+    await act(async () => {
+      resolveFirstVerifier({
+        domain: 'app.tuwa.io',
+        address: addressA,
+        chainId: 'eip155:1',
+        issuedAt: '2026-08-06T08:00:00.000Z',
+      });
+      await firstPromise;
+    });
+
+    expect(sessionHook.current.status).toBe('authenticated');
+    expect(sessionHook.current.session?.address).toBe(addressB);
+    expect(onSuccessA).not.toHaveBeenCalled();
+    expect(onSuccessB).toHaveBeenCalledTimes(1);
+  });
+
+  it('rejects a verifier session whose address or chainId does not match the requested fields', async () => {
+    const onError = vi.fn();
+    const { result: siwxHook } = renderHook(() => useSiwx());
+    const { result: sessionHook } = renderHook(() => useSiwxSession());
+
+    await act(async () => {
+      await siwxHook.current.signIn({
+        signer: vi.fn().mockResolvedValue('0xsignature123'),
+        verifier: vi.fn().mockResolvedValue({
+          domain: 'app.tuwa.io',
+          address: 'eip155:1:0x9999999999999999999999999999999999999999',
+          chainId: 'eip155:1',
+          issuedAt: '2026-08-06T08:00:00.000Z',
+        }),
+        fields: {
+          domain: 'app.tuwa.io',
+          address: 'eip155:1:0xAb5801a7D398351b8bE11C439e05C5B3259aeC9B',
+          uri: 'https://app.tuwa.io',
+          chainId: 'eip155:1',
+        },
+        onError,
+      });
+    });
+
+    expect(sessionHook.current.status).toBe('error');
+    expect(sessionHook.current.session).toBeNull();
+    expect(onError).toHaveBeenCalledTimes(1);
+  });
 });

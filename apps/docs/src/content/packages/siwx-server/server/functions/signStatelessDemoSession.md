@@ -2,7 +2,7 @@
 
 > **signStatelessDemoSession**(`session`, `secret`, `ttlSeconds?`): `Promise`\<`string`\>
 
-Defined in: [siwx-server/src/server.ts:125](https://github.com/TuwaIO/siwx/blob/main/packages/siwx-server/src/server.ts#L125)
+Defined in: siwx-server/src/server.ts:125
 
 Creates a stateless demo session token: the session as base64url JSON ([StatelessDemoTokenPayload](/packages/siwx-server/server/interfaces/StatelessDemoTokenPayload.md)) plus
 an HMAC-SHA256 signature (Web Crypto). The token is signed, not encrypted, and cannot be revoked before it
@@ -26,8 +26,8 @@ Server-only signing secret of at least 32 characters.
 
 `number` = `1800`
 
-Token lifetime in seconds, used only when the session has no `expirationTime`; otherwise the
-token expires with the message.
+Maximum token lifetime in seconds. When `session.expirationTime` is set, the token expires at
+the earlier of `session.expirationTime` and `now + ttlSeconds`.
 
 ## Returns
 
