@@ -10,6 +10,12 @@ import type { SiwxClientSession } from './sessionStore';
 import { beginAuthAttempt, isCurrentAuthAttempt, restorePersistedSession, useSiwxSessionStore } from './sessionStore';
 
 /**
+ * The error `onError` gets when a sign-out, a `reset()` of the store or a newer `signIn` interrupted the sign-in. Compare
+ * with it to stay silent: the user has done something else, and nothing has gone wrong.
+ */
+export const SIGN_IN_INTERRUPTED = 'The sign-in was interrupted by a sign-out or a newer sign-in.';
+
+/**
  * Options of `signIn` returned by {@link useSiwx}.
  */
 export interface UseSiwxSignInOptions {
@@ -58,7 +64,9 @@ export interface UseSiwxSignInOptions {
   onSuccess?: (session: SiwxClientSession) => void;
 
   /**
-   * Called when any step (nonce, signing, verification) fails, after the store has been set to `error`.
+   * Called when any step (nonce, signing, verification) fails, after the store has been set to `error`, and when a
+   * sign-out or a newer `signIn` interrupted this one: then with {@link SIGN_IN_INTERRUPTED}, once the step under way
+   * ends, and the store stays as they have left it. Every sign-in calls either `onSuccess` or `onError`.
    *
    * @param error - The error message.
    */
@@ -129,7 +137,7 @@ export function useSiwx(): UseSiwxReturn {
         setBuilding();
 
         const nonce = fields.nonce ?? (getNonce ? await getNonce() : generateNonce());
-        if (!isCurrentAuthAttempt(attemptId)) return;
+        if (!isCurrentAuthAttempt(attemptId)) throw new Error(SIGN_IN_INTERRUPTED);
 
         const issuedAt = fields.issuedAt ?? new Date().toISOString();
         const expirationTime = fields.expirationTime ?? new Date(Date.now() + 24 * 60 * 60 * 1000).toISOString();
@@ -144,12 +152,12 @@ export function useSiwx(): UseSiwxReturn {
 
         setSigning();
         const signature = await signer(message);
-        if (!isCurrentAuthAttempt(attemptId)) return;
+        if (!isCurrentAuthAttempt(attemptId)) throw new Error(SIGN_IN_INTERRUPTED);
 
         setVerifying();
 
         const session = await verifier({ message, signature });
-        if (!isCurrentAuthAttempt(attemptId)) return;
+        if (!isCurrentAuthAttempt(attemptId)) throw new Error(SIGN_IN_INTERRUPTED);
 
         if (!session) {
           const err = 'Backend verification failed. No session returned.';
@@ -187,7 +195,12 @@ export function useSiwx(): UseSiwxReturn {
 
         onSuccess?.(clientSession);
       } catch (error) {
-        if (!isCurrentAuthAttempt(attemptId)) return;
+        // The store belongs to what interrupted this sign-in. Its caller still waits for one of the callbacks: a connect
+        // window that heard nothing would ask for the signature for good
+        if (!isCurrentAuthAttempt(attemptId)) {
+          onError?.(SIGN_IN_INTERRUPTED);
+          return;
+        }
         const errMessage = error instanceof Error ? error.message : String(error);
         setError(errMessage);
         onError?.(errMessage);

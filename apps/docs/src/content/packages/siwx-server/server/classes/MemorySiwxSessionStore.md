@@ -119,7 +119,8 @@ The created record. Its `id` must be unguessable, because it becomes the session
 
 Defined in: [siwx-server/src/server.ts:453](https://github.com/TuwaIO/siwx/blob/main/packages/siwx-server/src/server.ts#L453)
 
-Retrieves a session record by its ID. Session expiry is enforced here: SIWX does not compare `expiresAt` itself.
+Retrieves a session record by its ID. SIWX also refuses a record whose `expiresAt`, or the `expirationTime` of its
+message, has passed.
 
 #### Parameters
 

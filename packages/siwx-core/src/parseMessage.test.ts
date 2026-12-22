@@ -139,6 +139,17 @@ describe('parseMessage()', () => {
       expect(() => parseMessage(raw)).toThrowError(SiwxParseError);
     });
 
+    // The order of the fields does not catch these: a second value right after the first one is in its place
+    it.each(['URI: https://attacker.example.com', 'Chain ID: eip155:8453', 'Nonce: secondnonce2'])(
+      'throws SiwxParseError on a field given twice in a row: %s',
+      (second) => {
+        const key = second.slice(0, second.indexOf(':'));
+        const raw = buildMessage(MINIMAL_FIELDS).replace(new RegExp(`^${key}: .*$`, 'm'), `$&\n${second}`);
+        expect(raw).toContain(`\n${second}\n`);
+        expect(() => parseMessage(raw)).toThrowError(`Duplicate field in CAIP-122 message: "${key}"`);
+      },
+    );
+
     it('throws SiwxParseError when labeled fields appear after Resources:', () => {
       const raw = [buildMessage(FULL_FIELDS), 'URI: https://attacker.example.com', 'Nonce: secondnonce2'].join('\n');
       expect(() => parseMessage(raw)).toThrowError(SiwxParseError);

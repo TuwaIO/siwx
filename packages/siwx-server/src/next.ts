@@ -76,8 +76,9 @@ export interface SiwxApiHandlerOptions {
   verifyOptions?: Omit<ServerVerifyOptions, 'policy' | 'usedNonces'>;
 
   /**
-   * Session lifetime in seconds, used for the store record and the cookie `Max-Age`. Defaults to
-   * `cookieOptions.maxAge`, then to 604800 (7 days).
+   * Longest session lifetime in seconds, used for the store record and the cookie `Max-Age`. Defaults to
+   * `cookieOptions.maxAge`, then to 604800 (7 days). A session ends with the `expirationTime` of its message when that
+   * comes first; `useSiwx` from `@tuwaio/siwx-react` sets it to 24 hours by default.
    */
   ttlSeconds?: number;
   /**
@@ -121,7 +122,7 @@ export interface StatelessDemoSiwxHandlerOptions {
 
   /**
    * Maximum token and cookie lifetime in seconds. Defaults to `cookieOptions.maxAge`, then to 1800 (30 minutes).
-   * A message `expirationTime`, when present, cannot exceed this TTL.
+   * A session ends with the `expirationTime` of its message when that comes first.
    */
   ttlSeconds?: number;
 }
@@ -135,7 +136,8 @@ export interface StatelessDemoSiwxHandlerOptions {
  *   policy, consumes the nonce (so only nonces issued by `/nonce` are accepted, once), creates a session in
  *   `sessionStore`, sets the session ID as an `HttpOnly` cookie and returns the `SiwxSession` JSON.
  *   Responds 400 for a malformed body, 401 for a failed verification or nonce, 413 for a too large body.
- * - `GET …/session`: returns the stored session of the cookie, or `null`.
+ * - `GET …/session`: returns the stored session of the cookie, or `null` when there is none, it has expired or the
+ *   policy does not allow its domain or chain any more.
  * - `DELETE …/session` or `POST …/logout`: revokes the session in the store and clears the cookie.
  * - `GET …/token` (with the `jwt` option): signs a JWT for the session of the cookie with `signSiwxJwt` and returns
  *   `{ token, expiresAt }` with `Cache-Control: no-store`. Responds 401 when there is no session or it has expired.

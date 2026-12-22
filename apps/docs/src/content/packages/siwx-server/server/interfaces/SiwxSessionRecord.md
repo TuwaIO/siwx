@@ -20,9 +20,10 @@ Timestamp in milliseconds when the session record was created.
 
 > **expiresAt**: `number`
 
-Defined in: [siwx-server/src/types.ts:104](https://github.com/TuwaIO/siwx/blob/main/packages/siwx-server/src/types.ts#L104)
+Defined in: [siwx-server/src/types.ts:107](https://github.com/TuwaIO/siwx/blob/main/packages/siwx-server/src/types.ts#L107)
 
-Timestamp in milliseconds when the session record expires.
+Timestamp in milliseconds when the session record expires. Compared with the clock whenever the session is read, so
+a store that keeps seconds has to convert it: a value in seconds has always expired.
 
 ***
 

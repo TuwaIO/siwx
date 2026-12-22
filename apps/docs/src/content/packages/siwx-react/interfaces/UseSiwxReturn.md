@@ -1,6 +1,6 @@
 # UseSiwxReturn
 
-Defined in: [siwx-react/src/hooks.ts:71](https://github.com/TuwaIO/siwx/blob/main/packages/siwx-react/src/hooks.ts#L71)
+Defined in: [siwx-react/src/hooks.ts:79](https://github.com/TuwaIO/siwx/blob/main/packages/siwx-react/src/hooks.ts#L79)
 
 Return value of [useSiwx](/packages/siwx-react/functions/useSiwx.md).
 
@@ -10,7 +10,7 @@ Return value of [useSiwx](/packages/siwx-react/functions/useSiwx.md).
 
 > **signIn**: (`options`) => `Promise`\<`void`\>
 
-Defined in: [siwx-react/src/hooks.ts:76](https://github.com/TuwaIO/siwx/blob/main/packages/siwx-react/src/hooks.ts#L76)
+Defined in: [siwx-react/src/hooks.ts:84](https://github.com/TuwaIO/siwx/blob/main/packages/siwx-react/src/hooks.ts#L84)
 
 Runs the sign-in flow (nonce → build → sign → verify) and updates the store. The promise resolves when the flow
 ends: failures are caught and reported through the store `error` and `onError` instead of rejecting.
@@ -31,7 +31,7 @@ ends: failures are caught and reported through the store `error` and `onError` i
 
 > **signOut**: () => `void`
 
-Defined in: [siwx-react/src/hooks.ts:78](https://github.com/TuwaIO/siwx/blob/main/packages/siwx-react/src/hooks.ts#L78)
+Defined in: [siwx-react/src/hooks.ts:86](https://github.com/TuwaIO/siwx/blob/main/packages/siwx-react/src/hooks.ts#L86)
 
 Resets the store to `idle` and clears the saved session. Does not call any server endpoint.
 

@@ -103,9 +103,6 @@ const SESSION_STORAGE_KEY = 'siwx-react:session';
 /** Monotonic generation counter incremented by every new signIn attempt and every reset(). */
 let authAttemptGeneration = 0;
 
-/** Tracks an explicit reset() called before hydration completes so rehydrate() cannot resurrect a cleared session. */
-let resetBeforeHydration = false;
-
 /**
  * Starts a new sign-in attempt generation, superseding any earlier in-flight sign-in.
  * @internal
@@ -230,7 +227,6 @@ export const useSiwxSessionStore = create<SiwxSessionStore>()(
         }),
 
       setAuthenticated: (parsed: ParsedSiwxMessage) => {
-        resetBeforeHydration = false;
         const nextSession: SiwxClientSession = {
           address: parsed.address,
           chainId: parsed.chainId,
@@ -264,9 +260,6 @@ export const useSiwxSessionStore = create<SiwxSessionStore>()(
         // Invalidate any in-flight signIn attempts and remove persisted storage even before hydration completes
         // so a signed-out session can never resurrect on a subsequent rehydrate().
         authAttemptGeneration += 1;
-        if (!useSiwxSessionStore.persist.hasHydrated()) {
-          resetBeforeHydration = true;
-        }
         jsonStorage?.removeItem(SESSION_STORAGE_KEY);
         set((state) => {
           state.status = 'idle';
@@ -280,16 +273,11 @@ export const useSiwxSessionStore = create<SiwxSessionStore>()(
       storage: sessionPersistStorage,
       // Persist only a verified session, never a sign-in in progress.
       partialize: (state) => ({ session: state.status === 'authenticated' ? state.session : null }),
-      // Restore a stored session only into an idle store that was not explicitly reset, and only while unexpired.
+      // Restore a stored session only into an idle store, and only while unexpired.
       merge: (persisted, current) => {
-        if (resetBeforeHydration) return current;
         const session = (persisted as Partial<SiwxSessionState> | undefined)?.session;
         if (current.status !== 'idle' || !isRestorableSession(session)) return current;
         return { ...current, status: 'authenticated', session, error: null };
-      },
-      // Clear resetBeforeHydration once rehydrate() completes so subsequent rehydrations are not permanently blocked.
-      onRehydrateStorage: () => () => {
-        resetBeforeHydration = false;
       },
       // Hydrated after mount by the hooks, so server and first client render match.
       skipHydration: true,

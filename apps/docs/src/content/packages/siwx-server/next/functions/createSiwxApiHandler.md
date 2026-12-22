@@ -2,7 +2,7 @@
 
 > **createSiwxApiHandler**(`options`): `object`
 
-Defined in: [siwx-server/src/next.ts:169](https://github.com/TuwaIO/siwx/blob/main/packages/siwx-server/src/next.ts#L169)
+Defined in: [siwx-server/src/next.ts:171](https://github.com/TuwaIO/siwx/blob/main/packages/siwx-server/src/next.ts#L171)
 
 Creates the SIWX route handlers of the durable (production) profile for a Next.js App Router catch-all route,
 for example `app/api/siwx/[...siwx]/route.ts`. The action is taken from the last path segment:
@@ -12,7 +12,8 @@ for example `app/api/siwx/[...siwx]/route.ts`. The action is taken from the last
   policy, consumes the nonce (so only nonces issued by `/nonce` are accepted, once), creates a session in
   `sessionStore`, sets the session ID as an `HttpOnly` cookie and returns the `SiwxSession` JSON.
   Responds 400 for a malformed body, 401 for a failed verification or nonce, 413 for a too large body.
-- `GET …/session`: returns the stored session of the cookie, or `null`.
+- `GET …/session`: returns the stored session of the cookie, or `null` when there is none, it has expired or the
+  policy does not allow its domain or chain any more.
 - `DELETE …/session` or `POST …/logout`: revokes the session in the store and clears the cookie.
 - `GET …/token` (with the `jwt` option): signs a JWT for the session of the cookie with `signSiwxJwt` and returns
   `{ token, expiresAt }` with `Cache-Control: no-store`. Responds 401 when there is no session or it has expired.

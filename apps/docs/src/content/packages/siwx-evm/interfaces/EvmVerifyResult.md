@@ -1,6 +1,6 @@
 # EvmVerifyResult
 
-Defined in: [siwx-evm/src/types.ts:56](https://github.com/TuwaIO/siwx/blob/main/packages/siwx-evm/src/types.ts#L56)
+Defined in: [siwx-evm/src/types.ts:57](https://github.com/TuwaIO/siwx/blob/main/packages/siwx-evm/src/types.ts#L57)
 
 Result of an EVM verification, with the method that succeeded.
 
@@ -42,7 +42,7 @@ Human-readable reason of the failure. Present only when `success` is `false`.
 
 > `optional` **method?**: `"eip191"` \| `"eip1271"` \| `"erc6492"`
 
-Defined in: [siwx-evm/src/types.ts:63](https://github.com/TuwaIO/siwx/blob/main/packages/siwx-evm/src/types.ts#L63)
+Defined in: [siwx-evm/src/types.ts:64](https://github.com/TuwaIO/siwx/blob/main/packages/siwx-evm/src/types.ts#L64)
 
 The verification method, set only when `success` is `true`.
 - `eip191`: EOA signature recovery.

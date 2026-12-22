@@ -2,7 +2,7 @@
 
 > **createStatelessDemoSiwxHandler**(`options`): `object`
 
-Defined in: [siwx-server/src/next.ts:467](https://github.com/TuwaIO/siwx/blob/main/packages/siwx-server/src/next.ts#L467)
+Defined in: [siwx-server/src/next.ts:469](https://github.com/TuwaIO/siwx/blob/main/packages/siwx-server/src/next.ts#L469)
 
 Creates the SIWX route handlers of the stateless demo profile for a Next.js App Router catch-all route. The
 session is an HMAC-signed token in an `HttpOnly` cookie (see [signStatelessDemoSession](/packages/siwx-server/server/functions/signStatelessDemoSession.md)), so no database or

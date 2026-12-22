@@ -187,6 +187,7 @@ Licensed under the **Apache-2.0 License**. See the [LICENSE](https://github.com/
 
 ## Variables
 
+- [SIGN\_IN\_INTERRUPTED](/packages/siwx-react/variables/SIGN_IN_INTERRUPTED.md)
 - [useSiwxSessionStore](/packages/siwx-react/variables/useSiwxSessionStore.md)
 
 ## Functions

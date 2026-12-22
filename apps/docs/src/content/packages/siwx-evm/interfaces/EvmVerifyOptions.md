@@ -1,6 +1,6 @@
 # EvmVerifyOptions
 
-Defined in: [siwx-evm/src/types.ts:26](https://github.com/TuwaIO/siwx/blob/main/packages/siwx-evm/src/types.ts#L26)
+Defined in: [siwx-evm/src/types.ts:27](https://github.com/TuwaIO/siwx/blob/main/packages/siwx-evm/src/types.ts#L27)
 
 Options of the EVM verifiers ([verifyEvmSignature](/packages/siwx-evm/functions/verifyEvmSignature.md), [verifyEip191](/packages/siwx-evm/functions/verifyEip191.md), [verifyEip1271](/packages/siwx-evm/functions/verifyEip1271.md)).
 
@@ -10,7 +10,7 @@ Options of the EVM verifiers ([verifyEvmSignature](/packages/siwx-evm/functions/
 
 > `optional` **publicClient?**: [`EvmPublicClientSource`](/packages/siwx-evm/type-aliases/EvmPublicClientSource.md)
 
-Defined in: [siwx-evm/src/types.ts:35](https://github.com/TuwaIO/siwx/blob/main/packages/siwx-evm/src/types.ts#L35)
+Defined in: [siwx-evm/src/types.ts:36](https://github.com/TuwaIO/siwx/blob/main/packages/siwx-evm/src/types.ts#L36)
 
 The client that checks smart contract wallet signatures on the chain of the message: a viem client (for example
 from `createPublicClient`), or a function that returns the client for a chain number (see
@@ -25,7 +25,7 @@ verification.
 
 > `optional` **skipExpiration?**: `boolean`
 
-Defined in: [siwx-evm/src/types.ts:41](https://github.com/TuwaIO/siwx/blob/main/packages/siwx-evm/src/types.ts#L41)
+Defined in: [siwx-evm/src/types.ts:42](https://github.com/TuwaIO/siwx/blob/main/packages/siwx-evm/src/types.ts#L42)
 
 Skips the check that the message `expirationTime` has not passed.
 

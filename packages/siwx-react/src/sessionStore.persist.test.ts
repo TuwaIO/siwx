@@ -161,20 +161,4 @@ describe('useSiwxSessionStore persistence', () => {
     expect(reloaded.getState().status).toBe('authenticated');
     expect(reloaded.getState().session).toEqual(newerSession);
   });
-
-  it('clears resetBeforeHydration once rehydrate completes so subsequent rehydrations are not permanently blocked', async () => {
-    storeSession(SESSION);
-    const store = await loadStore();
-
-    store.getState().reset();
-    await store.persist.rehydrate();
-    expect(store.getState().status).toBe('idle');
-    expect(store.getState().session).toBeNull();
-
-    // After hydration finished, a new persisted session can be rehydrated normally
-    storeSession(SESSION);
-    await store.persist.rehydrate();
-    expect(store.getState().status).toBe('authenticated');
-    expect(store.getState().session).toEqual(SESSION);
-  });
 });

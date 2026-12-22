@@ -2,7 +2,7 @@
 
 > **toSession**(`parsed`, `verificationMethod?`): [`SiwxSession`](/packages/siwx-server/server/interfaces/SiwxSession.md)
 
-Defined in: [siwx-server/src/types.ts:432](https://github.com/TuwaIO/siwx/blob/main/packages/siwx-server/src/types.ts#L432)
+Defined in: [siwx-server/src/types.ts:436](https://github.com/TuwaIO/siwx/blob/main/packages/siwx-server/src/types.ts#L436)
 
 Converts a verified CAIP-122 message into a [SiwxSession](/packages/siwx-server/server/interfaces/SiwxSession.md): keeps `address`, `chainId`, `domain`, `nonce`,
 `issuedAt` and `expirationTime`, plus `verificationMethod` when given. Pure function.

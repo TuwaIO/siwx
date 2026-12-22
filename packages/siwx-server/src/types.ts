@@ -100,7 +100,10 @@ export interface SiwxSessionRecord {
   subjectId?: string;
   /** Timestamp in milliseconds when the session record was created. */
   createdAt: number;
-  /** Timestamp in milliseconds when the session record expires. */
+  /**
+   * Timestamp in milliseconds when the session record expires. Compared with the clock whenever the session is read, so
+   * a store that keeps seconds has to convert it: a value in seconds has always expired.
+   */
   expiresAt: number;
 }
 
@@ -120,7 +123,8 @@ export interface SiwxSessionStore {
   create(input: { session: SiwxSession; ttlSeconds: number }): Promise<SiwxSessionRecord>;
 
   /**
-   * Retrieves a session record by its ID. Session expiry is enforced here: SIWX does not compare `expiresAt` itself.
+   * Retrieves a session record by its ID. SIWX also refuses a record whose `expiresAt`, or the `expirationTime` of its
+   * message, has passed.
    * @param id - The session ID.
    * @returns The session record, or `null` if it does not exist or has expired.
    */

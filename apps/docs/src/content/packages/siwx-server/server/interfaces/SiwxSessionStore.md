@@ -1,6 +1,6 @@
 # SiwxSessionStore
 
-Defined in: [siwx-server/src/types.ts:112](https://github.com/TuwaIO/siwx/blob/main/packages/siwx-server/src/types.ts#L112)
+Defined in: [siwx-server/src/types.ts:115](https://github.com/TuwaIO/siwx/blob/main/packages/siwx-server/src/types.ts#L115)
 
 Storage contract for durable sessions (Redis, SQL, KV…), used by `createSiwxApiHandler` and
 [getSiwxServerSession](/packages/siwx-server/server/functions/getSiwxServerSession.md). Implementations must be shared by every server instance.
@@ -12,7 +12,7 @@ Storage contract for durable sessions (Redis, SQL, KV…), used by `createSiwxAp
 
 > **bindSubject**(`id`, `subjectId`): `Promise`\<`boolean`\>
 
-Defined in: [siwx-server/src/types.ts:136](https://github.com/TuwaIO/siwx/blob/main/packages/siwx-server/src/types.ts#L136)
+Defined in: [siwx-server/src/types.ts:140](https://github.com/TuwaIO/siwx/blob/main/packages/siwx-server/src/types.ts#L140)
 
 Binds one of your user IDs to the session. Not called by SIWX; use it after sign-in to link the wallet session to
 your own user record.
@@ -43,7 +43,7 @@ The user or subject ID.
 
 > **create**(`input`): `Promise`\<[`SiwxSessionRecord`](/packages/siwx-server/server/interfaces/SiwxSessionRecord.md)\>
 
-Defined in: [siwx-server/src/types.ts:120](https://github.com/TuwaIO/siwx/blob/main/packages/siwx-server/src/types.ts#L120)
+Defined in: [siwx-server/src/types.ts:123](https://github.com/TuwaIO/siwx/blob/main/packages/siwx-server/src/types.ts#L123)
 
 Creates and stores a new session record.
 
@@ -77,9 +77,10 @@ The created record. Its `id` must be unguessable, because it becomes the session
 
 > **get**(`id`): `Promise`\<[`SiwxSessionRecord`](/packages/siwx-server/server/interfaces/SiwxSessionRecord.md) \| `null`\>
 
-Defined in: [siwx-server/src/types.ts:127](https://github.com/TuwaIO/siwx/blob/main/packages/siwx-server/src/types.ts#L127)
+Defined in: [siwx-server/src/types.ts:131](https://github.com/TuwaIO/siwx/blob/main/packages/siwx-server/src/types.ts#L131)
 
-Retrieves a session record by its ID. Session expiry is enforced here: SIWX does not compare `expiresAt` itself.
+Retrieves a session record by its ID. SIWX also refuses a record whose `expiresAt`, or the `expirationTime` of its
+message, has passed.
 
 #### Parameters
 
@@ -101,7 +102,7 @@ The session record, or `null` if it does not exist or has expired.
 
 > **revoke**(`id`): `Promise`\<`void`\>
 
-Defined in: [siwx-server/src/types.ts:143](https://github.com/TuwaIO/siwx/blob/main/packages/siwx-server/src/types.ts#L143)
+Defined in: [siwx-server/src/types.ts:147](https://github.com/TuwaIO/siwx/blob/main/packages/siwx-server/src/types.ts#L147)
 
 Revokes a session. Must succeed when the session does not exist.
 

@@ -9,7 +9,7 @@
 - **Signing:** `createEvmSiwxSigner` turns a wagmi `Config` or a viem `WalletClient` into the `(message) => signature` function that `useSiwx` from [`@tuwaio/siwx-react`](https://siwx.docs.tuwa.io/packages/siwx-react) expects.
 - **EOA verification:** `verifyEip191` recovers the signer of a `personal_sign` signature and compares it with the message address. It runs locally, without RPC calls.
 - **Smart contract wallets:** `verifyEip1271` checks Safe, Coinbase Smart Wallet / Base Account and other ERC-4337 accounts with viem's `verifyMessage`: `isValidSignature` (EIP-1271) of a deployed account, or the ERC-6492 wrapper of an account that is not deployed yet, in one `eth_call`.
-- **Every chain:** `publicClient` is one viem `PublicClient`, used only for messages of its own chain, or a function that returns the client of a chain number. A contract wallet is always checked on the chain it signed for.
+- **Every chain:** `publicClient` is one viem `PublicClient`, used only for messages of its own chain, or a function that returns the client of a chain number. Create the clients with their `chain`: a client without one is not used. A contract wallet is always checked on the chain it signed for.
 - **Combined check:** `verifyEvmSignature` tries EIP-191 first and falls back to the contract wallet check when there is a client for the message chain; `result.method` (`eip191`, `eip1271` or `erc6492`) tells which one succeeded.
 - **No throwing:** every verifier parses the message, requires an `eip155` chain, checks the format, expiration and `notBefore` with `validateMessage`, and returns `{ success, data, error }`.
 

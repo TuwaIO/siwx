@@ -118,7 +118,7 @@ export const { GET, POST, DELETE } = createSiwxApiHandler({
     requireExpirationTime: true,
     maxIssuedAtAgeSeconds: 300,
   },
-  ttlSeconds: 7 * 24 * 60 * 60, // session and cookie lifetime (default)
+  ttlSeconds: 7 * 24 * 60 * 60, // longest session (default); it ends with the message's expirationTime when that is sooner
 });
 ```
 
@@ -206,7 +206,7 @@ export const { GET, POST, DELETE } = createStatelessDemoSiwxHandler({
 The routes are the same as in the durable profile, without a database:
 
 - `/nonce` returns a nonce signed with `signingSecret` and valid for 300 seconds. `/verify` accepts only such nonces, and only once: used nonces are remembered in the memory of the server instance until they expire. As with the durable profile, the client must fetch the nonce (`getNonce` in `useSiwx`).
-- The session is an HMAC-SHA256 signed token in the cookie. It expires with the message `expirationTime` (or after `ttlSeconds`, 30 minutes by default). With `maxSessionLifetimeSeconds: 1800`, set `fields.expirationTime` on the client to at most 30 minutes: `useSiwx` defaults to 24 hours.
+- The session is an HMAC-SHA256 signed token in the cookie. It expires with the message `expirationTime` or after `ttlSeconds` (30 minutes by default), whichever comes first. With `maxSessionLifetimeSeconds: 1800`, set `fields.expirationTime` on the client to at most 30 minutes: `useSiwx` defaults to 24 hours.
 
 > [!WARNING]
 > With several server instances (or serverless functions), each one remembers its own used nonces, so a signed message can be replayed on another instance within the 300-second nonce lifetime. A token stays valid until it expires, even after logout, and it is signed, not encrypted. Use the demo profile only for demos and prototypes, with a short `maxSessionLifetimeSeconds`.
@@ -305,9 +305,9 @@ export async function readWallet(request: Request): Promise<string | null> {
 
 - **Nonce:** a signature proves ownership only if its nonce is fresh. Both handlers accept a nonce only if it was issued by `/nonce` in the last 300 seconds, and only once. The durable handler consumes it in your `SiwxNonceStore`, whose `consume` must be atomic and shared by every instance; the demo handler checks the nonce signature and remembers used nonces per instance. `verifySiwxPayload` alone checks nothing but the optional `usedNonces` set.
 - **Domain and URI:** without `policy.expectedDomain`, a message signed for another site is accepted. Always set `expectedDomain` (case-insensitive exact match) and, if possible, `expectedUri` (same origin or a sub-path).
-- **Expiry:** messages are rejected once their `expirationTime` has passed, with the same `clockSkewSeconds` tolerance as the other timing rules (60 seconds by default; set `0` for none). Set `requireExpirationTime`, `maxSessionLifetimeSeconds` and `maxIssuedAtAgeSeconds`; the last one has no default, so stale messages are accepted until you set it. Durable sessions expire through the store: `SiwxSessionStore.get` must return `null` for expired records.
+- **Expiry:** messages are rejected once their `expirationTime` has passed, with the same `clockSkewSeconds` tolerance as the other timing rules (60 seconds by default; set `0` for none). Set `requireExpirationTime`, `maxSessionLifetimeSeconds` and `maxIssuedAtAgeSeconds`; the last one has no default, so stale messages are accepted until you set it. A durable session ends at the `expiresAt` of its record (in milliseconds) or at the message `expirationTime`, whichever comes first, so with the 24 hours `useSiwx` sets by default a session lasts a day, not the 7 days of `ttlSeconds`. For longer sessions set `fields.expirationTime` on the client.
 - **Chains:** `allowedChainIds` entries are full CAIP-2 IDs matched exactly, both when a message is verified and in `getSiwxServerSession`, so `eip155:1` never allows `solana:1`. A Solana cluster matches under its name and its genesis-hash ID: with `solana:EtWTRABZaYq6iMfeYKouRu166VU2xqa1` allowed, sessions signed for `solana:devnet` stay valid.
-- **Server-side checks:** `getSiwxServerSession` applies only `expectedDomain` and `allowedChainIds` of its `policy`, plus `requireExpirationTime` for durable sessions and the token expiry for demo sessions. The full policy runs when the message is verified.
+- **Server-side checks:** `getSiwxServerSession` applies only `expectedDomain` and `allowedChainIds` of its `policy`, plus the expiry of the session, and `requireExpirationTime` for durable sessions. The full policy runs when the message is verified.
 - **Cookies:** the session cookie is always `HttpOnly`, and `Secure` and `SameSite=Strict` by default. Keep `secure: true` in production.
 - **Secrets:** the demo `signingSecret` must be at least 32 characters and must never reach the browser. Changing it invalidates every demo session.
 - **JWT keys:** the private JWT key must never reach the browser. Keep tokens short-lived (the default is 10 minutes) and request a fresh one when needed instead of storing it, for example in `localStorage`. If the key leaks, generate a new one and do not list the old one in `previousKeys`: every token it signed stops verifying at once.
