@@ -2,14 +2,15 @@
 
 > **validatePolicy**(`fields`, `policy?`, `now?`): `string`[]
 
-Defined in: [validateMessage.ts:167](https://github.com/TuwaIO/siwx/blob/main/packages/siwx-core/src/validateMessage.ts#L167)
+Defined in: [validateMessage.ts:165](https://github.com/TuwaIO/siwx/blob/main/packages/siwx-core/src/validateMessage.ts#L165)
 
 Checks message fields against a [SiwxVerificationPolicy](/packages/siwx-core/interfaces/SiwxVerificationPolicy.md): domain, URI, allowed chains, required
 `expirationTime`, `issuedAt` age and future skew, `notBefore` and maximum session lifetime. See the policy fields
 for the exact matching rules.
 
 Pure function; it reports violations instead of throwing and does not check field formats (see
-[validateMessage](/packages/siwx-core/functions/validateMessage.md), which always runs this function).
+[validateMessage](/packages/siwx-core/functions/validateMessage.md), which always runs this function). A date that a rule needs and that cannot be read is a
+violation too: the rule is not kept.
 
 ## Parameters
 

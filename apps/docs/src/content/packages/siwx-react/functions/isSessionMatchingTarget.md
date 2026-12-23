@@ -2,7 +2,7 @@
 
 > **isSessionMatchingTarget**(`session`, `targetAddress`, `targetChainId?`): `boolean`
 
-Defined in: [siwx-core/src/validateMessage.ts:408](https://github.com/TuwaIO/siwx/blob/main/packages/siwx-core/src/validateMessage.ts#L408)
+Defined in: [siwx-core/src/validateMessage.ts:405](https://github.com/TuwaIO/siwx/blob/main/packages/siwx-core/src/validateMessage.ts#L405)
 
 Checks whether a SIWX session belongs to a given wallet address and, optionally, chain. Use it on the server to
 make sure the signed-in account is the one a request acts on.

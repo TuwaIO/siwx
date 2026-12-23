@@ -1,6 +1,6 @@
 # SiwxSessionLike
 
-Defined in: [siwx-core/src/validateMessage.ts:377](https://github.com/TuwaIO/siwx/blob/main/packages/siwx-core/src/validateMessage.ts#L377)
+Defined in: [siwx-core/src/validateMessage.ts:374](https://github.com/TuwaIO/siwx/blob/main/packages/siwx-core/src/validateMessage.ts#L374)
 
 Minimal shape of a SIWX session or parsed CAIP-122 message accepted by [isSessionMatchingTarget](/packages/siwx-server/server/functions/isSessionMatchingTarget.md).
 
@@ -10,7 +10,7 @@ Minimal shape of a SIWX session or parsed CAIP-122 message accepted by [isSessio
 
 > **address**: `string`
 
-Defined in: [siwx-core/src/validateMessage.ts:379](https://github.com/TuwaIO/siwx/blob/main/packages/siwx-core/src/validateMessage.ts#L379)
+Defined in: [siwx-core/src/validateMessage.ts:376](https://github.com/TuwaIO/siwx/blob/main/packages/siwx-core/src/validateMessage.ts#L376)
 
 CAIP-10 account ID of the session, e.g. `eip155:1:0xAb58…`.
 
@@ -20,6 +20,6 @@ CAIP-10 account ID of the session, e.g. `eip155:1:0xAb58…`.
 
 > `optional` **chainId?**: `string`
 
-Defined in: [siwx-core/src/validateMessage.ts:381](https://github.com/TuwaIO/siwx/blob/main/packages/siwx-core/src/validateMessage.ts#L381)
+Defined in: [siwx-core/src/validateMessage.ts:378](https://github.com/TuwaIO/siwx/blob/main/packages/siwx-core/src/validateMessage.ts#L378)
 
 CAIP-2 chain ID of the session, e.g. `eip155:1`.
