@@ -57,7 +57,13 @@ it('works with nothing saved when the browser blocks storage', async () => {
 });
 
 describe('a browser storage without room', () => {
-  const MESSAGE = { ...SESSION, uri: 'https://app.tuwa.io', version: '1', nonce: 'a4f3b2c1d0e5f678' } as const;
+  const MESSAGE = {
+    ...SESSION,
+    chainId: 'eip155:1',
+    uri: 'https://app.tuwa.io',
+    version: '1',
+    nonce: 'a4f3b2c1d0e5f678',
+  } as const;
   const OLDER = { ...SESSION, address: 'eip155:1:0x52908400098527886E0F7030069857D2E4169EE7' };
 
   const fillStorage = () =>
