@@ -38,8 +38,6 @@ import type {
 const NONCE_TTL_SECONDS = 300;
 /** Default cap on in-memory consumed nonces tracked by the stateless demo handler within a nonce window. */
 const DEFAULT_MAX_DEMO_USED_NONCES = 10_000;
-/** Shared UTF-8 encoder for measuring request body byte length consistently across Node and Edge runtimes. */
-const UTF8_ENCODER = new TextEncoder();
 /** Standard JSON response headers for sensitive auth responses that must never be cached by browsers or proxies. */
 const NO_STORE_JSON_HEADERS = {
   'Content-Type': 'application/json',
@@ -145,6 +143,31 @@ export interface StatelessDemoSiwxHandlerOptions {
 }
 
 /**
+ * Reads the body of a request as text, no further than `maxBytes`: the sender may name no length, or a wrong one.
+ *
+ * @param req - The request.
+ * @param maxBytes - The most bytes the body may take.
+ * @returns The text, or `null` for a body larger than that.
+ */
+async function readBody(req: Request, maxBytes: number): Promise<string | null> {
+  if (Number(req.headers.get('content-length')) > maxBytes) return null;
+  if (!req.body) return req.text();
+
+  const reader = req.body.getReader();
+  const decoder = new TextDecoder();
+  let text = '';
+  let size = 0;
+  for (;;) {
+    const { done, value } = await reader.read();
+    if (done) return text + decoder.decode();
+    size += value.byteLength;
+    // The rest stays unread and is not cancelled: a server that pushes the pieces as they come would throw on the next
+    if (size > maxBytes) return null;
+    text += decoder.decode(value, { stream: true });
+  }
+}
+
+/**
  * Creates the SIWX route handlers of the durable (production) profile for a Next.js App Router catch-all route,
  * for example `app/api/siwx/[...siwx]/route.ts`. The action is taken from the last path segment:
  *
@@ -245,17 +268,8 @@ export function createSiwxApiHandler(options: SiwxApiHandlerOptions) {
 
       // 3. POST /verify -> Validate payload, atomically consume nonce, issue durable session
       if (req.method === 'POST' && action === 'verify') {
-        const contentLength = req.headers.get('content-length');
-        if (contentLength && parseInt(contentLength, 10) > maxPayloadBytes) {
-          return new Response(JSON.stringify({ error: 'Payload Too Large' }), {
-            status: 413,
-            headers: { 'Content-Type': 'application/json' },
-          });
-        }
-
-        const rawBody = await req.text();
-        // Measure UTF-8 byte length rather than UTF-16 code units so multibyte payloads cannot bypass the byte cap.
-        if (UTF8_ENCODER.encode(rawBody).byteLength > maxPayloadBytes) {
+        const rawBody = await readBody(req, maxPayloadBytes);
+        if (rawBody === null) {
           return new Response(JSON.stringify({ error: 'Payload Too Large' }), {
             status: 413,
             headers: { 'Content-Type': 'application/json' },
@@ -573,17 +587,8 @@ export function createStatelessDemoSiwxHandler(options: StatelessDemoSiwxHandler
 
       // 3. POST /verify -> Validate payload and issue signed demo token
       if (req.method === 'POST' && action === 'verify') {
-        const contentLength = req.headers.get('content-length');
-        if (contentLength && parseInt(contentLength, 10) > maxPayloadBytes) {
-          return new Response(JSON.stringify({ error: 'Payload Too Large' }), {
-            status: 413,
-            headers: { 'Content-Type': 'application/json' },
-          });
-        }
-
-        const rawBody = await req.text();
-        // Measure UTF-8 byte length rather than UTF-16 code units so multibyte payloads cannot bypass the byte cap.
-        if (UTF8_ENCODER.encode(rawBody).byteLength > maxPayloadBytes) {
+        const rawBody = await readBody(req, maxPayloadBytes);
+        if (rawBody === null) {
           return new Response(JSON.stringify({ error: 'Payload Too Large' }), {
             status: 413,
             headers: { 'Content-Type': 'application/json' },
