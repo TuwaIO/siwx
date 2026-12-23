@@ -18,6 +18,9 @@ export interface ServerVerifyOptions {
 
   /**
    * Skips the check that the message `expirationTime` has not passed. Not recommended in production.
+   *
+   * The handlers of `@tuwaio/siwx-server/next` open no session for an expired message with it either: the session would
+   * end with the message.
    * @default false
    */
   skipExpiration?: boolean;

@@ -1,6 +1,6 @@
 # StatelessDemoTokenPayload
 
-Defined in: [siwx-server/src/types.ts:194](https://github.com/TuwaIO/siwx/blob/main/packages/siwx-server/src/types.ts#L194)
+Defined in: [siwx-server/src/types.ts:197](https://github.com/TuwaIO/siwx/blob/main/packages/siwx-server/src/types.ts#L197)
 
 JSON payload of a stateless demo session token (see [signStatelessDemoSession](/packages/siwx-server/server/functions/signStatelessDemoSession.md)). The token is signed, not
 encrypted: anyone holding it can read these fields.
@@ -11,7 +11,7 @@ encrypted: anyone holding it can read these fields.
 
 > **address**: `string`
 
-Defined in: [siwx-server/src/types.ts:198](https://github.com/TuwaIO/siwx/blob/main/packages/siwx-server/src/types.ts#L198)
+Defined in: [siwx-server/src/types.ts:201](https://github.com/TuwaIO/siwx/blob/main/packages/siwx-server/src/types.ts#L201)
 
 CAIP-10 account ID of the session.
 
@@ -21,7 +21,7 @@ CAIP-10 account ID of the session.
 
 > **chainId**: `string`
 
-Defined in: [siwx-server/src/types.ts:200](https://github.com/TuwaIO/siwx/blob/main/packages/siwx-server/src/types.ts#L200)
+Defined in: [siwx-server/src/types.ts:203](https://github.com/TuwaIO/siwx/blob/main/packages/siwx-server/src/types.ts#L203)
 
 CAIP-2 chain ID of the session.
 
@@ -31,7 +31,7 @@ CAIP-2 chain ID of the session.
 
 > **domain**: `string`
 
-Defined in: [siwx-server/src/types.ts:202](https://github.com/TuwaIO/siwx/blob/main/packages/siwx-server/src/types.ts#L202)
+Defined in: [siwx-server/src/types.ts:205](https://github.com/TuwaIO/siwx/blob/main/packages/siwx-server/src/types.ts#L205)
 
 Domain of the signed message.
 
@@ -41,7 +41,7 @@ Domain of the signed message.
 
 > `optional` **expirationTime?**: `string`
 
-Defined in: [siwx-server/src/types.ts:208](https://github.com/TuwaIO/siwx/blob/main/packages/siwx-server/src/types.ts#L208)
+Defined in: [siwx-server/src/types.ts:211](https://github.com/TuwaIO/siwx/blob/main/packages/siwx-server/src/types.ts#L211)
 
 Expiry of the token: the message `expirationTime` (capped by the token TTL), or the issuing time plus the token TTL.
 
@@ -51,7 +51,7 @@ Expiry of the token: the message `expirationTime` (capped by the token TTL), or 
 
 > **issuedAt**: `string`
 
-Defined in: [siwx-server/src/types.ts:206](https://github.com/TuwaIO/siwx/blob/main/packages/siwx-server/src/types.ts#L206)
+Defined in: [siwx-server/src/types.ts:209](https://github.com/TuwaIO/siwx/blob/main/packages/siwx-server/src/types.ts#L209)
 
 `issuedAt` of the signed message.
 
@@ -61,7 +61,7 @@ Defined in: [siwx-server/src/types.ts:206](https://github.com/TuwaIO/siwx/blob/m
 
 > **mode**: `"demo"`
 
-Defined in: [siwx-server/src/types.ts:212](https://github.com/TuwaIO/siwx/blob/main/packages/siwx-server/src/types.ts#L212)
+Defined in: [siwx-server/src/types.ts:215](https://github.com/TuwaIO/siwx/blob/main/packages/siwx-server/src/types.ts#L215)
 
 Token mode.
 
@@ -71,7 +71,7 @@ Token mode.
 
 > **nonce**: `string`
 
-Defined in: [siwx-server/src/types.ts:204](https://github.com/TuwaIO/siwx/blob/main/packages/siwx-server/src/types.ts#L204)
+Defined in: [siwx-server/src/types.ts:207](https://github.com/TuwaIO/siwx/blob/main/packages/siwx-server/src/types.ts#L207)
 
 Nonce of the signed message.
 
@@ -81,7 +81,7 @@ Nonce of the signed message.
 
 > **sessionId**: `string`
 
-Defined in: [siwx-server/src/types.ts:210](https://github.com/TuwaIO/siwx/blob/main/packages/siwx-server/src/types.ts#L210)
+Defined in: [siwx-server/src/types.ts:213](https://github.com/TuwaIO/siwx/blob/main/packages/siwx-server/src/types.ts#L213)
 
 Random ID of the token.
 
@@ -91,6 +91,6 @@ Random ID of the token.
 
 > **version**: `1`
 
-Defined in: [siwx-server/src/types.ts:196](https://github.com/TuwaIO/siwx/blob/main/packages/siwx-server/src/types.ts#L196)
+Defined in: [siwx-server/src/types.ts:199](https://github.com/TuwaIO/siwx/blob/main/packages/siwx-server/src/types.ts#L199)
 
 Token format version.

@@ -10,7 +10,7 @@ Options of [verifySiwxPayload](/packages/siwx-server/server/functions/verifySiwx
 
 > `optional` **policy?**: [`SiwxVerificationPolicy`](/packages/siwx-server/server/interfaces/SiwxVerificationPolicy.md)
 
-Defined in: [siwx-server/src/types.ts:29](https://github.com/TuwaIO/siwx/blob/main/packages/siwx-server/src/types.ts#L29)
+Defined in: [siwx-server/src/types.ts:32](https://github.com/TuwaIO/siwx/blob/main/packages/siwx-server/src/types.ts#L32)
 
 Verification policy enforced on the message fields (domain, URI, chains, timing). See
 [SiwxVerificationPolicy](/packages/siwx-server/server/interfaces/SiwxVerificationPolicy.md).
@@ -21,7 +21,7 @@ Verification policy enforced on the message fields (domain, URI, chains, timing)
 
 > `optional` **publicClient?**: [`EvmPublicClientSource`](/packages/siwx-evm/type-aliases/EvmPublicClientSource.md)
 
-Defined in: [siwx-server/src/types.ts:37](https://github.com/TuwaIO/siwx/blob/main/packages/siwx-server/src/types.ts#L37)
+Defined in: [siwx-server/src/types.ts:40](https://github.com/TuwaIO/siwx/blob/main/packages/siwx-server/src/types.ts#L40)
 
 Enables the smart contract wallet fallback for `eip155` messages (deployed wallets through EIP-1271, wallets not
 deployed yet through ERC-6492): a viem client, used only for messages of its own chain, or a function that
@@ -34,9 +34,12 @@ returns the client of a chain number, for sign-ins on several chains. See `EvmPu
 
 > `optional` **skipExpiration?**: `boolean`
 
-Defined in: [siwx-server/src/types.ts:23](https://github.com/TuwaIO/siwx/blob/main/packages/siwx-server/src/types.ts#L23)
+Defined in: [siwx-server/src/types.ts:26](https://github.com/TuwaIO/siwx/blob/main/packages/siwx-server/src/types.ts#L26)
 
 Skips the check that the message `expirationTime` has not passed. Not recommended in production.
+
+The handlers of `@tuwaio/siwx-server/next` open no session for an expired message with it either: the session would
+end with the message.
 
 #### Default
 

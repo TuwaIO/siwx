@@ -1,6 +1,6 @@
 # ServerVerifyResult
 
-Defined in: [siwx-server/src/types.ts:72](https://github.com/TuwaIO/siwx/blob/main/packages/siwx-server/src/types.ts#L72)
+Defined in: [siwx-server/src/types.ts:75](https://github.com/TuwaIO/siwx/blob/main/packages/siwx-server/src/types.ts#L75)
 
 Result of [verifySiwxPayload](/packages/siwx-server/server/functions/verifySiwxPayload.md).
 
@@ -42,7 +42,7 @@ Human-readable reason of the failure. Present only when `success` is `false`.
 
 > `optional` **method?**: [`SiwxVerificationMethod`](/packages/siwx-server/server/type-aliases/SiwxVerificationMethod.md)
 
-Defined in: [siwx-server/src/types.ts:79](https://github.com/TuwaIO/siwx/blob/main/packages/siwx-server/src/types.ts#L79)
+Defined in: [siwx-server/src/types.ts:82](https://github.com/TuwaIO/siwx/blob/main/packages/siwx-server/src/types.ts#L82)
 
 How the signature was verified. Present only when `success` is `true`; pass it to [toSession](/packages/siwx-server/server/functions/toSession.md).
 
@@ -52,7 +52,7 @@ How the signature was verified. Present only when `success` is `true`; pass it t
 
 > `optional` **namespace?**: `"solana"` \| `"eip155"`
 
-Defined in: [siwx-server/src/types.ts:77](https://github.com/TuwaIO/siwx/blob/main/packages/siwx-server/src/types.ts#L77)
+Defined in: [siwx-server/src/types.ts:80](https://github.com/TuwaIO/siwx/blob/main/packages/siwx-server/src/types.ts#L80)
 
 The CAIP-2 namespace whose verifier checked the signature: `eip155` or `solana`. Absent when verification
 failed before the signature check.

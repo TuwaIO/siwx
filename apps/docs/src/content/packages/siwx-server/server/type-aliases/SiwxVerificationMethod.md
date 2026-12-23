@@ -2,7 +2,7 @@
 
 > **SiwxVerificationMethod** = `"eip191"` \| `"eip1271"` \| `"erc6492"` \| `"ed25519"`
 
-Defined in: [siwx-server/src/types.ts:67](https://github.com/TuwaIO/siwx/blob/main/packages/siwx-server/src/types.ts#L67)
+Defined in: [siwx-server/src/types.ts:70](https://github.com/TuwaIO/siwx/blob/main/packages/siwx-server/src/types.ts#L70)
 
 How a signature was verified:
 

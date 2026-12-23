@@ -1,6 +1,6 @@
 # CrossSiteRequestOptions
 
-Defined in: [siwx-server/src/types.ts:43](https://github.com/TuwaIO/siwx/blob/main/packages/siwx-server/src/types.ts#L43)
+Defined in: [siwx-server/src/types.ts:46](https://github.com/TuwaIO/siwx/blob/main/packages/siwx-server/src/types.ts#L46)
 
 Options of [isCrossSiteRequest](/packages/siwx-server/server/functions/isCrossSiteRequest.md): which pages are yours, besides those on the host of the request.
 
@@ -10,7 +10,7 @@ Options of [isCrossSiteRequest](/packages/siwx-server/server/functions/isCrossSi
 
 > `optional` **policy?**: `Pick`\<[`SiwxVerificationPolicy`](/packages/siwx-server/server/interfaces/SiwxVerificationPolicy.md), `"expectedDomain"` \| `"expectedUri"`\>
 
-Defined in: [siwx-server/src/types.ts:47](https://github.com/TuwaIO/siwx/blob/main/packages/siwx-server/src/types.ts#L47)
+Defined in: [siwx-server/src/types.ts:50](https://github.com/TuwaIO/siwx/blob/main/packages/siwx-server/src/types.ts#L50)
 
 The policy of your sign-in. Pages on its `expectedDomain` and on the origin of its `expectedUri` are yours.
 
@@ -20,7 +20,7 @@ The policy of your sign-in. Pages on its `expectedDomain` and on the origin of i
 
 > `optional` **trustedOrigins?**: `string`[]
 
-Defined in: [siwx-server/src/types.ts:53](https://github.com/TuwaIO/siwx/blob/main/packages/siwx-server/src/types.ts#L53)
+Defined in: [siwx-server/src/types.ts:56](https://github.com/TuwaIO/siwx/blob/main/packages/siwx-server/src/types.ts#L56)
 
 Origins of other pages of yours, scheme and host.
 

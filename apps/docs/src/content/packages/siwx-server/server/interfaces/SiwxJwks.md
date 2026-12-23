@@ -1,6 +1,6 @@
 # SiwxJwks
 
-Defined in: [siwx-server/src/types.ts:368](https://github.com/TuwaIO/siwx/blob/main/packages/siwx-server/src/types.ts#L368)
+Defined in: [siwx-server/src/types.ts:371](https://github.com/TuwaIO/siwx/blob/main/packages/siwx-server/src/types.ts#L371)
 
 JSON Web Key Set (RFC 7517) with the public keys that verify the JWTs of SIWX sessions. Serve it at a public HTTPS
 URL and give that URL to the services that accept the tokens.
@@ -11,6 +11,6 @@ URL and give that URL to the services that accept the tokens.
 
 > **keys**: [`SiwxPublicJwk`](/packages/siwx-server/server/interfaces/SiwxPublicJwk.md)[]
 
-Defined in: [siwx-server/src/types.ts:370](https://github.com/TuwaIO/siwx/blob/main/packages/siwx-server/src/types.ts#L370)
+Defined in: [siwx-server/src/types.ts:373](https://github.com/TuwaIO/siwx/blob/main/packages/siwx-server/src/types.ts#L373)
 
 The public keys.
