@@ -126,3 +126,7 @@ siwx/
   - Do **NOT** use `typedoc-plugin-react` (it files functions under `components/` and breaks reference links).
   - Do **NOT** loosen the domain checks: `parseMessage` and `validateMessage` accept only an RFC 3986 authority (`AUTHORITY_REGEX` in `validateMessage.ts`), so bytes that are not a sign-in message never become a domain. `buildMessage` throws on missing required fields and line breaks; keep format checks in `validateMessage`, because tests and servers build invalid messages on purpose.
   - Do **NOT** add a request field or server option for Solana off-chain message signatures: the version 1 envelope is fully determined by the text and the address, so `verifyEd25519` tries the plain message, then the envelope. Do **NOT** accept off-chain message versions other than 1, or envelopes whose required signers are not exactly the message address.
+  - Do **NOT** open or end a session in a handler before `isCrossSiteRequest` (`crossSite.ts`) has passed it, and do **NOT** compare `Origin` with the host of `req.url` alone: behind a proxy Next.js gives the address of the server itself.
+  - Do **NOT** read the body of a request with `req.text()` or `req.json()`: `readBody` of `next.ts` stops at the limit and does not cancel the rest.
+  - Do **NOT** compare a date of a policy or a message before `timeOf` has read it: in `validatePolicy` a date that cannot be read is a violation, never a rule passed over.
+  - Do **NOT** write to `localStorage` in `siwx-react` other than through `saveSession`.
