@@ -77,7 +77,7 @@
     "viem": ">=2.18.6"
   },
   "devDependencies": {
-    "@tuwaio/orbit-core": "1.0.0-feat-payments-alpha.2.ec683c3",
+    "@tuwaio/orbit-core": "1.0.0-feat-payments-alpha.5.dfed68e",
     "@tuwaio/siwx-core": "workspace:*",
     "@wagmi/core": "^3.6.10",
     "tsup": "^9.0.0",

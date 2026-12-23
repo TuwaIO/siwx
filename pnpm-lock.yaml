@@ -299,8 +299,8 @@ importers:
   packages/siwx-core:
     devDependencies:
       '@tuwaio/orbit-core':
-        specifier: 1.0.0-feat-payments-alpha.2.ec683c3
-        version: 1.0.0-feat-payments-alpha.2.ec683c3
+        specifier: 1.0.0-feat-payments-alpha.5.dfed68e
+        version: 1.0.0-feat-payments-alpha.5.dfed68e
       tsup:
         specifier: ^9.0.0
         version: 9.0.0(jiti@2.7.0)(postcss@8.5.32)(typescript@6.0.3)(yaml@2.9.1)
@@ -311,8 +311,8 @@ importers:
   packages/siwx-evm:
     devDependencies:
       '@tuwaio/orbit-core':
-        specifier: 1.0.0-feat-payments-alpha.2.ec683c3
-        version: 1.0.0-feat-payments-alpha.2.ec683c3
+        specifier: 1.0.0-feat-payments-alpha.5.dfed68e
+        version: 1.0.0-feat-payments-alpha.5.dfed68e
       '@tuwaio/siwx-core':
         specifier: workspace:*
         version: link:../siwx-core
@@ -332,8 +332,8 @@ importers:
   packages/siwx-react:
     devDependencies:
       '@tuwaio/orbit-core':
-        specifier: 1.0.0-feat-payments-alpha.2.ec683c3
-        version: 1.0.0-feat-payments-alpha.2.ec683c3
+        specifier: 1.0.0-feat-payments-alpha.5.dfed68e
+        version: 1.0.0-feat-payments-alpha.5.dfed68e
       '@tuwaio/siwx-core':
         specifier: workspace:*
         version: link:../siwx-core
@@ -359,8 +359,8 @@ importers:
   packages/siwx-server:
     devDependencies:
       '@tuwaio/orbit-core':
-        specifier: 1.0.0-feat-payments-alpha.2.ec683c3
-        version: 1.0.0-feat-payments-alpha.2.ec683c3
+        specifier: 1.0.0-feat-payments-alpha.5.dfed68e
+        version: 1.0.0-feat-payments-alpha.5.dfed68e
       '@tuwaio/siwx-core':
         specifier: workspace:*
         version: link:../siwx-core
@@ -386,11 +386,11 @@ importers:
         specifier: ^8.7.0
         version: 8.7.0(typescript@6.0.3)
       '@tuwaio/orbit-core':
-        specifier: 1.0.0-feat-payments-alpha.2.ec683c3
-        version: 1.0.0-feat-payments-alpha.2.ec683c3
+        specifier: 1.0.0-feat-payments-alpha.5.dfed68e
+        version: 1.0.0-feat-payments-alpha.5.dfed68e
       '@tuwaio/orbit-solana':
-        specifier: 1.0.0-feat-payments-alpha.2.ec683c3
-        version: 1.0.0-feat-payments-alpha.2.ec683c3(@solana/kit@8.7.0(typescript@6.0.3))(@tuwaio/orbit-core@1.0.0-feat-payments-alpha.2.ec683c3)
+        specifier: 1.0.0-feat-payments-alpha.5.dfed68e
+        version: 1.0.0-feat-payments-alpha.5.dfed68e(@solana/kit@8.7.0(typescript@6.0.3))(@tuwaio/orbit-core@1.0.0-feat-payments-alpha.5.dfed68e)
       '@tuwaio/siwx-core':
         specifier: workspace:*
         version: link:../siwx-core
@@ -2273,12 +2273,12 @@ packages:
     peerDependencies:
       react: '>=19.2.3'
 
-  '@tuwaio/orbit-core@1.0.0-feat-payments-alpha.2.ec683c3':
-    resolution: {integrity: sha512-y8hcfKG5FUBapNa2hca1JeYVHvX790oAO7oSbEsdQX9VAdVn4h+6jvp6FXY5yENus544CVf22wxwzm30s7DVxg==}
+  '@tuwaio/orbit-core@1.0.0-feat-payments-alpha.5.dfed68e':
+    resolution: {integrity: sha512-Lksmf+A8/fqXEJEpaRd4c9zeGr8QYBN8wbMVTEvFDrOyda4rnlPsvYHQt13sPieJ1DzUy4YAcJbPRH3LrPwgbw==}
     engines: {node: '>=22'}
 
-  '@tuwaio/orbit-solana@1.0.0-feat-payments-alpha.2.ec683c3':
-    resolution: {integrity: sha512-lLxO5h464t0ZJBd6O23XEVF+zqqkipLo1QeBkKSdVhV5IAMIJX3O8LGZnNcvUBwj3sasJ8FsL2Z3ml4/jR32iQ==}
+  '@tuwaio/orbit-solana@1.0.0-feat-payments-alpha.5.dfed68e':
+    resolution: {integrity: sha512-k4svzuH1ug8nLaaK35WkwKxix/Qdp7cDvRaUMrU1Kb0t/5iZ1GGqhb4mZdfxpYamAuPSKPTH3yB/KW4cE2v7YA==}
     engines: {node: '>=22'}
     peerDependencies:
       '@solana/kit': '>=6'
@@ -7610,12 +7610,12 @@ snapshots:
     dependencies:
       react: 19.3.1
 
-  '@tuwaio/orbit-core@1.0.0-feat-payments-alpha.2.ec683c3': {}
+  '@tuwaio/orbit-core@1.0.0-feat-payments-alpha.5.dfed68e': {}
 
-  '@tuwaio/orbit-solana@1.0.0-feat-payments-alpha.2.ec683c3(@solana/kit@8.7.0(typescript@6.0.3))(@tuwaio/orbit-core@1.0.0-feat-payments-alpha.2.ec683c3)':
+  '@tuwaio/orbit-solana@1.0.0-feat-payments-alpha.5.dfed68e(@solana/kit@8.7.0(typescript@6.0.3))(@tuwaio/orbit-core@1.0.0-feat-payments-alpha.5.dfed68e)':
     dependencies:
       '@solana/kit': 8.7.0(typescript@6.0.3)
-      '@tuwaio/orbit-core': 1.0.0-feat-payments-alpha.2.ec683c3
+      '@tuwaio/orbit-core': 1.0.0-feat-payments-alpha.5.dfed68e
 
   '@types/aria-query@5.0.4': {}
 
