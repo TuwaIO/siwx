@@ -10,6 +10,7 @@ Framework-agnostic server utilities, imported from `@tuwaio/siwx-server`.
 ## Interfaces
 
 - [CookieOptions](/packages/siwx-server/server/interfaces/CookieOptions.md)
+- [CrossSiteRequestOptions](/packages/siwx-server/server/interfaces/CrossSiteRequestOptions.md)
 - [GetSiwxServerSessionOptions](/packages/siwx-server/server/interfaces/GetSiwxServerSessionOptions.md)
 - [ServerVerifyOptions](/packages/siwx-server/server/interfaces/ServerVerifyOptions.md)
 - [ServerVerifyResult](/packages/siwx-server/server/interfaces/ServerVerifyResult.md)
@@ -44,6 +45,7 @@ Framework-agnostic server utilities, imported from `@tuwaio/siwx-server`.
 - [generateSiwxJwtKey](/packages/siwx-server/server/functions/generateSiwxJwtKey.md)
 - [getSiwxServerSession](/packages/siwx-server/server/functions/getSiwxServerSession.md)
 - [importSiwxJwtKey](/packages/siwx-server/server/functions/importSiwxJwtKey.md)
+- [isCrossSiteRequest](/packages/siwx-server/server/functions/isCrossSiteRequest.md)
 - [isSessionMatchingTarget](/packages/siwx-server/server/functions/isSessionMatchingTarget.md)
 - [issueStatelessDemoNonce](/packages/siwx-server/server/functions/issueStatelessDemoNonce.md)
 - [parseCookie](/packages/siwx-server/server/functions/parseCookie.md)

@@ -129,7 +129,7 @@ The handler picks the action from the last path segment:
 | `/api/siwx/session` | `DELETE`     | Revokes the session and clears the cookie                                                                                         |
 | `/api/siwx/logout`  | `POST`       | Same as `DELETE /api/siwx/session`                                                                                                |
 
-`POST /verify` responds with 400 for a malformed body, 401 when verification or the nonce check fails, and 413 for a body over 64 KB. On the client, fetch the nonce from `/api/siwx/nonce` (the `getNonce` option of `useSiwx` in [`@tuwaio/siwx-react`](https://siwx.docs.tuwa.io/packages/siwx-react)): the handler only accepts nonces it has issued.
+`POST /verify` responds with 400 for a malformed body, 401 when verification or the nonce check fails, and 413 for a body over 64 KB. Requests that open or end a session are answered 403 when a page of another site sent them (see Security Notes below). On the client, fetch the nonce from `/api/siwx/nonce` (the `getNonce` option of `useSiwx` in [`@tuwaio/siwx-react`](https://siwx.docs.tuwa.io/packages/siwx-react)): the handler only accepts nonces it has issued.
 
 EOA wallets need nothing more on any chain. To accept smart contract wallets (Safe, Coinbase Smart Wallet / Base Account, other ERC-4337 accounts), give `verifyOptions.publicClient` a client for every chain your users sign in on. A deployed account is checked with EIP-1271 and an account that is not deployed yet with ERC-6492, always on the chain of the message:
 
@@ -151,6 +151,21 @@ export const { GET, POST, DELETE } = createSiwxApiHandler({
   nonceStore,
   policy: { expectedDomain: 'app.tuwa.io', expectedUri: 'https://app.tuwa.io' },
   verifyOptions: { publicClient: (chainId) => clients.get(chainId) },
+});
+```
+
+Your pages are those on the host of the request, on `policy.expectedDomain` and on the origin of `policy.expectedUri`. Only when these routes are on another host than the pages, and the policy does not name the pages, list their origins:
+
+```typescript
+// app/api/siwx/[...siwx]/route.ts of https://api.example.com
+import { createSiwxApiHandler } from '@tuwaio/siwx-server/next';
+
+import { nonceStore, sessionStore } from '@/lib/authStores';
+
+export const { GET, POST, DELETE } = createSiwxApiHandler({
+  sessionStore,
+  nonceStore,
+  trustedOrigins: ['https://app.example.com', 'https://admin.example.com'],
 });
 ```
 
@@ -213,8 +228,10 @@ The routes are the same as in the durable profile, without a database:
 ```typescript
 import {
   createSessionCookie,
+  isCrossSiteRequest,
   type SiwxNonceStore,
   type SiwxSessionStore,
+  type SiwxVerificationPolicy,
   toSession,
   verifySiwxPayload,
 } from '@tuwaio/siwx-server';
@@ -222,13 +239,17 @@ import {
 declare const nonceStore: SiwxNonceStore;
 declare const sessionStore: SiwxSessionStore;
 
+const policy: SiwxVerificationPolicy = { expectedDomain: 'app.tuwa.io', requireExpirationTime: true };
+
 export async function handleVerify(request: Request): Promise<Response> {
+  // Ask this in the sign-out handler too.
+  if (isCrossSiteRequest(request, { policy })) {
+    return Response.json({ error: 'Request from another site' }, { status: 403 });
+  }
+
   const { message, signature } = (await request.json()) as { message: string; signature: string };
 
-  const result = await verifySiwxPayload(
-    { message, signature },
-    { policy: { expectedDomain: 'app.tuwa.io', requireExpirationTime: true } },
-  );
+  const result = await verifySiwxPayload({ message, signature }, { policy });
   if (!result.success || !result.data) return Response.json({ error: result.error }, { status: 401 });
 
   // Accept only nonces issued by your nonce endpoint, once.
@@ -302,6 +323,7 @@ export async function readWallet(request: Request): Promise<string | null> {
 
 - **Nonce:** a signature proves ownership only if its nonce is fresh. Both handlers accept a nonce only if it was issued by `/nonce` in the last 300 seconds, and only once. The durable handler consumes it in your `SiwxNonceStore`, whose `consume` must be atomic and shared by every instance; the demo handler checks the nonce signature and remembers used nonces per instance. `verifySiwxPayload` alone checks nothing but the optional `usedNonces` set.
 - **Domain and URI:** without `policy.expectedDomain`, a message signed for another site is accepted. Always set `expectedDomain` (case-insensitive exact match) and, if possible, `expectedUri` (same origin or a sub-path).
+- **Requests of other sites:** `SameSite` does not keep another site from sending a form to `/verify`: the browser would keep the cookie of the answer, and your visitor would be signed in with a wallet of somebody else. Both handlers therefore refuse with 403 a request to open or end a session that a page of another site sent, by the `Sec-Fetch-Site` and `Origin` headers, which no page can change. Requests with neither header (servers, scripts, native apps) are accepted. `verifySiwxPayload` sees the message only: in your own handlers ask `isCrossSiteRequest` first.
 - **Expiry:** messages are rejected once their `expirationTime` has passed, with the same `clockSkewSeconds` tolerance as the other timing rules (60 seconds by default; set `0` for none). Set `requireExpirationTime`, `maxSessionLifetimeSeconds` and `maxIssuedAtAgeSeconds`; the last one has no default, so stale messages are accepted until you set it. A durable session ends at the `expiresAt` of its record (in milliseconds) or at the message `expirationTime`, whichever comes first, so with the 24 hours `useSiwx` sets by default a session lasts a day, not the 7 days of `ttlSeconds`. For longer sessions set `fields.expirationTime` on the client.
 - **Chains:** `allowedChainIds` entries are full CAIP-2 IDs matched exactly, both when a message is verified and in `getSiwxServerSession`, so `eip155:1` never allows `solana:1`. A Solana cluster matches under its name and its genesis-hash ID: with `solana:EtWTRABZaYq6iMfeYKouRu166VU2xqa1` allowed, sessions signed for `solana:devnet` stay valid.
 - **Server-side checks:** `getSiwxServerSession` applies only `expectedDomain` and `allowedChainIds` of its `policy`, plus the expiry of the session, and `requireExpirationTime` for durable sessions. The full policy runs when the message is verified.

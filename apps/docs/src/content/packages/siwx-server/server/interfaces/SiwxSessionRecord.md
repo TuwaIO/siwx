@@ -1,6 +1,6 @@
 # SiwxSessionRecord
 
-Defined in: [siwx-server/src/types.ts:94](https://github.com/TuwaIO/siwx/blob/main/packages/siwx-server/src/types.ts#L94)
+Defined in: [siwx-server/src/types.ts:110](https://github.com/TuwaIO/siwx/blob/main/packages/siwx-server/src/types.ts#L110)
 
 A session stored in a [SiwxSessionStore](/packages/siwx-server/server/interfaces/SiwxSessionStore.md).
 
@@ -10,7 +10,7 @@ A session stored in a [SiwxSessionStore](/packages/siwx-server/server/interfaces
 
 > **createdAt**: `number`
 
-Defined in: [siwx-server/src/types.ts:102](https://github.com/TuwaIO/siwx/blob/main/packages/siwx-server/src/types.ts#L102)
+Defined in: [siwx-server/src/types.ts:118](https://github.com/TuwaIO/siwx/blob/main/packages/siwx-server/src/types.ts#L118)
 
 Timestamp in milliseconds when the session record was created.
 
@@ -20,7 +20,7 @@ Timestamp in milliseconds when the session record was created.
 
 > **expiresAt**: `number`
 
-Defined in: [siwx-server/src/types.ts:107](https://github.com/TuwaIO/siwx/blob/main/packages/siwx-server/src/types.ts#L107)
+Defined in: [siwx-server/src/types.ts:123](https://github.com/TuwaIO/siwx/blob/main/packages/siwx-server/src/types.ts#L123)
 
 Timestamp in milliseconds when the session record expires. Compared with the clock whenever the session is read, so
 a store that keeps seconds has to convert it: a value in seconds has always expired.
@@ -31,7 +31,7 @@ a store that keeps seconds has to convert it: a value in seconds has always expi
 
 > **id**: `string`
 
-Defined in: [siwx-server/src/types.ts:96](https://github.com/TuwaIO/siwx/blob/main/packages/siwx-server/src/types.ts#L96)
+Defined in: [siwx-server/src/types.ts:112](https://github.com/TuwaIO/siwx/blob/main/packages/siwx-server/src/types.ts#L112)
 
 Opaque, unguessable session ID. It is the value of the session cookie.
 
@@ -41,7 +41,7 @@ Opaque, unguessable session ID. It is the value of the session cookie.
 
 > **session**: [`SiwxSession`](/packages/siwx-server/server/interfaces/SiwxSession.md)
 
-Defined in: [siwx-server/src/types.ts:98](https://github.com/TuwaIO/siwx/blob/main/packages/siwx-server/src/types.ts#L98)
+Defined in: [siwx-server/src/types.ts:114](https://github.com/TuwaIO/siwx/blob/main/packages/siwx-server/src/types.ts#L114)
 
 The verified SIWX session data.
 
@@ -51,6 +51,6 @@ The verified SIWX session data.
 
 > `optional` **subjectId?**: `string`
 
-Defined in: [siwx-server/src/types.ts:100](https://github.com/TuwaIO/siwx/blob/main/packages/siwx-server/src/types.ts#L100)
+Defined in: [siwx-server/src/types.ts:116](https://github.com/TuwaIO/siwx/blob/main/packages/siwx-server/src/types.ts#L116)
 
 Optional ID of your own user record (for example a database user ID), set with `bindSubject`.

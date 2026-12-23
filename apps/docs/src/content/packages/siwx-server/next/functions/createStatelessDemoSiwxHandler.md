@@ -2,7 +2,7 @@
 
 > **createStatelessDemoSiwxHandler**(`options`): `object`
 
-Defined in: [siwx-server/src/next.ts:469](https://github.com/TuwaIO/siwx/blob/main/packages/siwx-server/src/next.ts#L469)
+Defined in: [siwx-server/src/next.ts:501](https://github.com/TuwaIO/siwx/blob/main/packages/siwx-server/src/next.ts#L501)
 
 Creates the SIWX route handlers of the stateless demo profile for a Next.js App Router catch-all route. The
 session is an HMAC-signed token in an `HttpOnly` cookie (see [signStatelessDemoSession](/packages/siwx-server/server/functions/signStatelessDemoSession.md)), so no database or
@@ -16,6 +16,8 @@ Redis is needed. Intended for demos and prototypes only.
   returns the `SiwxSession` JSON. Responds 400, 401 or 413 like the durable handler.
 - `GET …/session`: verifies the cookie token and returns the session, or `null`.
 - `DELETE …/session` or `POST …/logout`: clears the cookie.
+
+Refuses the pages of other sites with 403 like the durable handler (see `trustedOrigins`).
 
 Security limits: used nonces are remembered in the memory of each server instance only, so with several instances
 a signed message can be replayed on another instance within the 300-second nonce lifetime; tokens cannot be
@@ -82,6 +84,10 @@ Route handlers to export as `GET`, `POST` and `DELETE`.
 ## Throws
 
 If `signingSecret` is missing or shorter than 32 characters.
+
+## Throws
+
+If an entry of `trustedOrigins` is no origin.
 
 ## Example
 

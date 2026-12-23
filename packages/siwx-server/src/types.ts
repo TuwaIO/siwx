@@ -38,6 +38,22 @@ export interface ServerVerifyOptions {
 }
 
 /**
+ * Options of {@link isCrossSiteRequest}: which pages are yours, besides those on the host of the request.
+ */
+export interface CrossSiteRequestOptions {
+  /**
+   * The policy of your sign-in. Pages on its `expectedDomain` and on the origin of its `expectedUri` are yours.
+   */
+  policy?: Pick<SiwxVerificationPolicy, 'expectedDomain' | 'expectedUri'>;
+
+  /**
+   * Origins of other pages of yours, scheme and host.
+   * @example ["https://admin.example.org"]
+   */
+  trustedOrigins?: string[];
+}
+
+/**
  * How a signature was verified:
  *
  * - `eip191`: by the key of an EVM account, which controls the address on every chain;

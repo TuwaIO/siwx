@@ -2,7 +2,7 @@
 
 > **createSiwxApiHandler**(`options`): `object`
 
-Defined in: [siwx-server/src/next.ts:171](https://github.com/TuwaIO/siwx/blob/main/packages/siwx-server/src/next.ts#L171)
+Defined in: [siwx-server/src/next.ts:190](https://github.com/TuwaIO/siwx/blob/main/packages/siwx-server/src/next.ts#L190)
 
 Creates the SIWX route handlers of the durable (production) profile for a Next.js App Router catch-all route,
 for example `app/api/siwx/[...siwx]/route.ts`. The action is taken from the last path segment:
@@ -21,7 +21,9 @@ for example `app/api/siwx/[...siwx]/route.ts`. The action is taken from the last
 - `GET …/jwks` (with the `jwt` option): returns the JWKS of `jwt.signingKey` and `jwt.previousKeys` with
   `Cache-Control: public, max-age=300`. Give its URL to the services that verify the tokens.
 
-Other paths return 404; unexpected errors are logged with `console.error` and return 500.
+A request that opens or ends a session is answered 403 when a page of another site sent it (`isCrossSiteRequest`):
+your pages are those on the host of the request, on `policy.expectedDomain`, on the origin of `policy.expectedUri` or
+in `trustedOrigins`. Other paths return 404; unexpected errors are logged with `console.error` and return 500.
 
 ## Parameters
 
@@ -85,7 +87,7 @@ If `sessionStore` or `nonceStore` is missing.
 
 ## Throws
 
-If `jwt.issuer` is empty.
+If `jwt.issuer` is empty or an entry of `trustedOrigins` is no origin.
 
 ## Throws
 

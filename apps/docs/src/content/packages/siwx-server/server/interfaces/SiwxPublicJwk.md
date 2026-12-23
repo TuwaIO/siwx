@@ -1,6 +1,6 @@
 # SiwxPublicJwk
 
-Defined in: [siwx-server/src/types.ts:313](https://github.com/TuwaIO/siwx/blob/main/packages/siwx-server/src/types.ts#L313)
+Defined in: [siwx-server/src/types.ts:329](https://github.com/TuwaIO/siwx/blob/main/packages/siwx-server/src/types.ts#L329)
 
 Public JSON Web Key of a JWT signing key, as published in a JWKS (see [SiwxJwks](/packages/siwx-server/server/interfaces/SiwxJwks.md)). Holds no private members.
 
@@ -10,7 +10,7 @@ Public JSON Web Key of a JWT signing key, as published in a JWKS (see [SiwxJwks]
 
 > **alg**: [`SiwxJwtAlgorithm`](/packages/siwx-server/server/type-aliases/SiwxJwtAlgorithm.md)
 
-Defined in: [siwx-server/src/types.ts:327](https://github.com/TuwaIO/siwx/blob/main/packages/siwx-server/src/types.ts#L327)
+Defined in: [siwx-server/src/types.ts:343](https://github.com/TuwaIO/siwx/blob/main/packages/siwx-server/src/types.ts#L343)
 
 The algorithm the key signs with.
 
@@ -20,7 +20,7 @@ The algorithm the key signs with.
 
 > `optional` **crv?**: `"P-256"`
 
-Defined in: [siwx-server/src/types.ts:317](https://github.com/TuwaIO/siwx/blob/main/packages/siwx-server/src/types.ts#L317)
+Defined in: [siwx-server/src/types.ts:333](https://github.com/TuwaIO/siwx/blob/main/packages/siwx-server/src/types.ts#L333)
 
 Curve of an EC key. Always `P-256`.
 
@@ -30,7 +30,7 @@ Curve of an EC key. Always `P-256`.
 
 > `optional` **e?**: `string`
 
-Defined in: [siwx-server/src/types.ts:325](https://github.com/TuwaIO/siwx/blob/main/packages/siwx-server/src/types.ts#L325)
+Defined in: [siwx-server/src/types.ts:341](https://github.com/TuwaIO/siwx/blob/main/packages/siwx-server/src/types.ts#L341)
 
 Public exponent of an RSA key, base64url.
 
@@ -40,7 +40,7 @@ Public exponent of an RSA key, base64url.
 
 > **kid**: `string`
 
-Defined in: [siwx-server/src/types.ts:329](https://github.com/TuwaIO/siwx/blob/main/packages/siwx-server/src/types.ts#L329)
+Defined in: [siwx-server/src/types.ts:345](https://github.com/TuwaIO/siwx/blob/main/packages/siwx-server/src/types.ts#L345)
 
 Key ID: the RFC 7638 thumbprint of the key. Written into the `kid` header of every token the key signs.
 
@@ -50,7 +50,7 @@ Key ID: the RFC 7638 thumbprint of the key. Written into the `kid` header of eve
 
 > **kty**: `"EC"` \| `"RSA"`
 
-Defined in: [siwx-server/src/types.ts:315](https://github.com/TuwaIO/siwx/blob/main/packages/siwx-server/src/types.ts#L315)
+Defined in: [siwx-server/src/types.ts:331](https://github.com/TuwaIO/siwx/blob/main/packages/siwx-server/src/types.ts#L331)
 
 Key type: `EC` for ES256, `RSA` for RS256.
 
@@ -60,7 +60,7 @@ Key type: `EC` for ES256, `RSA` for RS256.
 
 > `optional` **n?**: `string`
 
-Defined in: [siwx-server/src/types.ts:323](https://github.com/TuwaIO/siwx/blob/main/packages/siwx-server/src/types.ts#L323)
+Defined in: [siwx-server/src/types.ts:339](https://github.com/TuwaIO/siwx/blob/main/packages/siwx-server/src/types.ts#L339)
 
 Modulus of an RSA key, base64url.
 
@@ -70,7 +70,7 @@ Modulus of an RSA key, base64url.
 
 > **use**: `"sig"`
 
-Defined in: [siwx-server/src/types.ts:331](https://github.com/TuwaIO/siwx/blob/main/packages/siwx-server/src/types.ts#L331)
+Defined in: [siwx-server/src/types.ts:347](https://github.com/TuwaIO/siwx/blob/main/packages/siwx-server/src/types.ts#L347)
 
 Public key use. Always `sig`.
 
@@ -80,7 +80,7 @@ Public key use. Always `sig`.
 
 > `optional` **x?**: `string`
 
-Defined in: [siwx-server/src/types.ts:319](https://github.com/TuwaIO/siwx/blob/main/packages/siwx-server/src/types.ts#L319)
+Defined in: [siwx-server/src/types.ts:335](https://github.com/TuwaIO/siwx/blob/main/packages/siwx-server/src/types.ts#L335)
 
 x coordinate of an EC key, base64url.
 
@@ -90,6 +90,6 @@ x coordinate of an EC key, base64url.
 
 > `optional` **y?**: `string`
 
-Defined in: [siwx-server/src/types.ts:321](https://github.com/TuwaIO/siwx/blob/main/packages/siwx-server/src/types.ts#L321)
+Defined in: [siwx-server/src/types.ts:337](https://github.com/TuwaIO/siwx/blob/main/packages/siwx-server/src/types.ts#L337)
 
 y coordinate of an EC key, base64url.

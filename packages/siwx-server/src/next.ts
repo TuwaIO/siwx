@@ -7,6 +7,7 @@
 import type { ParsedSiwxMessage, SiwxVerificationPolicy } from '@tuwaio/siwx-core';
 import { generateNonce, parseMessage, validateMessage } from '@tuwaio/siwx-core';
 
+import { assertTrustedOrigins, isCrossSiteRequest } from './crossSite';
 import { assertSiwxJwtSettings, signSiwxJwt, siwxJwtSubject } from './jwt';
 import { createSiwxJwks } from './jwtKeys';
 import {
@@ -65,6 +66,14 @@ export interface SiwxApiHandlerOptions {
   policy?: SiwxVerificationPolicy;
 
   /**
+   * Origins of other pages of yours that may sign in and out here, such as `https://admin.example.org`. A request that
+   * opens or ends a session is refused with 403 when it comes from a page of another site (see `isCrossSiteRequest`):
+   * the host of the request, `policy.expectedDomain` and the origin of `policy.expectedUri` are always yours, so this is
+   * needed only when the pages are on a host none of them names.
+   */
+  trustedOrigins?: string[];
+
+  /**
    * Attributes of the session cookie. `maxAge` is replaced by the session TTL.
    */
   cookieOptions?: CookieOptions;
@@ -106,6 +115,14 @@ export interface StatelessDemoSiwxHandlerOptions {
   policy?: SiwxVerificationPolicy;
 
   /**
+   * Origins of other pages of yours that may sign in and out here, such as `https://admin.example.org`. A request that
+   * opens or ends a session is refused with 403 when it comes from a page of another site (see `isCrossSiteRequest`):
+   * the host of the request, `policy.expectedDomain` and the origin of `policy.expectedUri` are always yours, so this is
+   * needed only when the pages are on a host none of them names.
+   */
+  trustedOrigins?: string[];
+
+  /**
    * Attributes of the session cookie. `maxAge` is replaced by the token TTL.
    */
   cookieOptions?: CookieOptions;
@@ -145,12 +162,14 @@ export interface StatelessDemoSiwxHandlerOptions {
  * - `GET …/jwks` (with the `jwt` option): returns the JWKS of `jwt.signingKey` and `jwt.previousKeys` with
  *   `Cache-Control: public, max-age=300`. Give its URL to the services that verify the tokens.
  *
- * Other paths return 404; unexpected errors are logged with `console.error` and return 500.
+ * A request that opens or ends a session is answered 403 when a page of another site sent it (`isCrossSiteRequest`):
+ * your pages are those on the host of the request, on `policy.expectedDomain`, on the origin of `policy.expectedUri` or
+ * in `trustedOrigins`. Other paths return 404; unexpected errors are logged with `console.error` and return 500.
  *
  * @param options - Stores, policy, cookie, verification and JWT options.
  * @returns Route handlers to export as `GET`, `POST` and `DELETE`.
  * @throws {Error} If `sessionStore` or `nonceStore` is missing.
- * @throws {TypeError} If `jwt.issuer` is empty.
+ * @throws {TypeError} If `jwt.issuer` is empty or an entry of `trustedOrigins` is no origin.
  * @throws {RangeError} If `jwt.ttlSeconds` is not an integer from 1 to 604800.
  *
  * @example
@@ -172,6 +191,7 @@ export function createSiwxApiHandler(options: SiwxApiHandlerOptions) {
   if (!options?.sessionStore || !options?.nonceStore) {
     throw new Error('[SIWX-SERVER] createSiwxApiHandler requires both `sessionStore` and `nonceStore`.');
   }
+  assertTrustedOrigins(options.trustedOrigins);
 
   const cookieName = options.cookieOptions?.name || 'siwx-session-v2';
   const ttlSeconds = options.ttlSeconds ?? (options.cookieOptions?.maxAge || 60 * 60 * 24 * 7);
@@ -184,6 +204,15 @@ export function createSiwxApiHandler(options: SiwxApiHandlerOptions) {
       const url = new URL(req.url);
       const pathParts = url.pathname.split('/').filter(Boolean);
       const action = pathParts[pathParts.length - 1] || '';
+
+      // A page of another site can make a browser send a form here, and the browser keeps the cookie of the answer: the
+      // visitor would be signed in as somebody else, or signed out. Reading the session or asking for a nonce sets none
+      if (req.method !== 'GET' && action !== 'nonce' && isCrossSiteRequest(req, options)) {
+        return new Response(JSON.stringify({ error: 'Request from another site' }), {
+          status: 403,
+          headers: { 'Content-Type': 'application/json' },
+        });
+      }
 
       // 1. GET /session -> Return current session from store
       if (req.method === 'GET' && action === 'session') {
@@ -440,6 +469,8 @@ export function createSiwxApiHandler(options: SiwxApiHandlerOptions) {
  * - `GET …/session`: verifies the cookie token and returns the session, or `null`.
  * - `DELETE …/session` or `POST …/logout`: clears the cookie.
  *
+ * Refuses the pages of other sites with 403 like the durable handler (see `trustedOrigins`).
+ *
  * Security limits: used nonces are remembered in the memory of each server instance only, so with several instances
  * a signed message can be replayed on another instance within the 300-second nonce lifetime; tokens cannot be
  * revoked before they expire. Keep `requireExpirationTime` and a short `maxSessionLifetimeSeconds`.
@@ -449,6 +480,7 @@ export function createSiwxApiHandler(options: SiwxApiHandlerOptions) {
  * @param options - Signing secret, policy, cookie, limits and verification options.
  * @returns Route handlers to export as `GET`, `POST` and `DELETE`.
  * @throws {Error} If `signingSecret` is missing or shorter than 32 characters.
+ * @throws {TypeError} If an entry of `trustedOrigins` is no origin.
  *
  * @example
  * ```ts
@@ -472,6 +504,7 @@ export function createStatelessDemoSiwxHandler(options: StatelessDemoSiwxHandler
       '[SIWX-SERVER] createStatelessDemoSiwxHandler requires a `signingSecret` of at least 32 characters.',
     );
   }
+  assertTrustedOrigins(options.trustedOrigins);
 
   const cookieName = options.cookieOptions?.name || 'siwx-session-v2';
   const ttlSeconds = options.ttlSeconds ?? (options.cookieOptions?.maxAge || 1800); // 30 minutes default
@@ -502,6 +535,15 @@ export function createStatelessDemoSiwxHandler(options: StatelessDemoSiwxHandler
       const url = new URL(req.url);
       const pathParts = url.pathname.split('/').filter(Boolean);
       const action = pathParts[pathParts.length - 1] || '';
+
+      // A page of another site can make a browser send a form here, and the browser keeps the cookie of the answer: the
+      // visitor would be signed in as somebody else, or signed out. Reading the session or asking for a nonce sets none
+      if (req.method !== 'GET' && action !== 'nonce' && isCrossSiteRequest(req, options)) {
+        return new Response(JSON.stringify({ error: 'Request from another site' }), {
+          status: 403,
+          headers: { 'Content-Type': 'application/json' },
+        });
+      }
 
       // 1. GET /session -> Verify signed cookie and return session
       if (req.method === 'GET' && action === 'session') {
