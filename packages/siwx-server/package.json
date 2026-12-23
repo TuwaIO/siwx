@@ -35,7 +35,8 @@
         "types": "./dist/next.d.ts",
         "default": "./dist/next.js"
       }
-    }
+    },
+    "./package.json": "./package.json"
   },
   "files": [
     "dist",
