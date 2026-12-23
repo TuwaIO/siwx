@@ -5,7 +5,7 @@
 Defined in: [validateMessage.ts:363](https://github.com/TuwaIO/siwx/blob/main/packages/siwx-core/src/validateMessage.ts#L363)
 
 Generates a random CAIP-122 nonce: 16 bytes from `globalThis.crypto.getRandomValues`, hex-encoded.
-Works in browsers, Node.js 20+ and edge runtimes that provide the Web Crypto API.
+Works in browsers, Node.js 22+ and edge runtimes that provide the Web Crypto API.
 
 ## Returns
 

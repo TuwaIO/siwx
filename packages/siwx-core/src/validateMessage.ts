@@ -350,7 +350,7 @@ export function validateMessage(fields: SiwxMessageFields, options?: ValidateMes
 
 /**
  * Generates a random CAIP-122 nonce: 16 bytes from `globalThis.crypto.getRandomValues`, hex-encoded.
- * Works in browsers, Node.js 20+ and edge runtimes that provide the Web Crypto API.
+ * Works in browsers, Node.js 22+ and edge runtimes that provide the Web Crypto API.
  *
  * @returns A 32-character lowercase hexadecimal string.
  * @throws {TypeError} If `globalThis.crypto` is not available in the runtime.

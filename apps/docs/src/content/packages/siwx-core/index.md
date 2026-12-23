@@ -2,7 +2,7 @@
 
 `@tuwaio/siwx-core` is the Layer 1 (L1) package of **SIWX** (Sign-In With X), the authentication project of TUWA Stage 1 ("Core Auth & Primitives", next to Orbit Utils). It implements the [CAIP-122](https://github.com/ChainAgnostic/CAIPs/blob/main/CAIPs/caip-122.md) message format: it builds, parses and validates chain-agnostic sign-in messages for EVM (`eip155`) and Solana accounts, and defines the types and errors that the SIWX L2 packages share.
 
-Its only dependency is the peer [`@tuwaio/orbit-core`](https://orbit.docs.tuwa.io/packages/orbit-core), which has no dependencies of its own and reads the CAIP-2 chain and CAIP-10 account IDs and the Solana genesis-hash chain IDs. The package imports no Web3 SDK. It runs in browsers, Node.js 20+ and edge runtimes; only `generateNonce` needs the Web Crypto API.
+Its only dependency is the peer [`@tuwaio/orbit-core`](https://orbit.docs.tuwa.io/packages/orbit-core), which has no dependencies of its own and reads the CAIP-2 chain and CAIP-10 account IDs and the Solana genesis-hash chain IDs. The package imports no Web3 SDK. It runs in browsers, Node.js 22+ and edge runtimes; only `generateNonce` needs the Web Crypto API.
 
 ---
 
@@ -122,7 +122,7 @@ try {
 }
 ```
 
-`parseMessage` and `generateNonce` are the only functions of this package that throw. The verifiers of the L2 packages return `{ success: false, error }` instead of throwing. The policy error classes (`SiwxPolicyViolationError` and its subclasses) are never thrown by SIWX; they are available for your own checks.
+`buildMessage`, `parseMessage` and `generateNonce` are the only functions of this package that throw. The verifiers of the L2 packages return `{ success: false, error }` instead of throwing. The policy error classes (`SiwxPolicyViolationError` and its subclasses) are never thrown by SIWX; they are available for your own checks.
 
 ---
 

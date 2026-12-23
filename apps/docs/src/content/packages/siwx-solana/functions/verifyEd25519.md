@@ -17,7 +17,7 @@ and sign). With a string message both are tried, since the envelope is fully det
 of the message. Signed message bytes that are a version 1 envelope are decoded, and their only required signatory
 must be the address of the message; other off-chain message versions are rejected.
 
-Requires a runtime with Ed25519 support in Web Crypto (current browsers, Node.js 20+, edge runtimes).
+Requires a runtime with Ed25519 support in Web Crypto (current browsers, Node.js 22+, edge runtimes).
 
 ## Parameters
 

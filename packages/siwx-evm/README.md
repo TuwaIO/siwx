@@ -25,7 +25,7 @@ pnpm add @tuwaio/siwx-evm @tuwaio/siwx-core @tuwaio/orbit-core @wagmi/core viem
 ```
 
 > [!IMPORTANT]
-> `@tuwaio/siwx-core`, `viem` (>=2) and `@wagmi/core` (>=3) are peer dependencies and must be installed alongside `@tuwaio/siwx-evm`. `@wagmi/core` is needed even if you only sign with a viem `WalletClient`.
+> `@tuwaio/siwx-core` (>=0.4.1), `@tuwaio/orbit-core` (>=0.5), `viem` (>=2.18.6) and `@wagmi/core` (>=3) are peer dependencies and must be installed alongside `@tuwaio/siwx-evm`. `@wagmi/core` is needed even if you only sign with a viem `WalletClient`.
 
 ---
 

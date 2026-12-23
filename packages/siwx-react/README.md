@@ -26,7 +26,7 @@ pnpm add @tuwaio/siwx-react @tuwaio/siwx-core @tuwaio/orbit-core react zustand i
 ```
 
 > [!IMPORTANT]
-> `@tuwaio/siwx-core`, `react` (>=18), `zustand` (>=5) and `immer` (>=10) are peer dependencies and must be installed alongside `@tuwaio/siwx-react`. Add `@tuwaio/siwx-evm` and/or `@tuwaio/siwx-solana` for the wallet signers.
+> `@tuwaio/siwx-core` (>=0.5), `@tuwaio/orbit-core` (>=0.6.1), `react` (>=18), `zustand` (>=5) and `immer` (>=10) are peer dependencies and must be installed alongside `@tuwaio/siwx-react`. Add `@tuwaio/siwx-evm` and/or `@tuwaio/siwx-solana` for the wallet signers.
 
 ---
 

@@ -207,7 +207,7 @@ async function verifyBytes(publicKey: CryptoKey, signature: Uint8Array, data: Ui
  * of the message. Signed message bytes that are a version 1 envelope are decoded, and their only required signatory
  * must be the address of the message; other off-chain message versions are rejected.
  *
- * Requires a runtime with Ed25519 support in Web Crypto (current browsers, Node.js 20+, edge runtimes).
+ * Requires a runtime with Ed25519 support in Web Crypto (current browsers, Node.js 22+, edge runtimes).
  *
  * @param payload - `{ message, signature }` (base58 string or bytes), or a Wallet Standard `solana:signIn` output.
  * @param options - `skipExpiration` skips the check that `expirationTime` has not passed.

@@ -1,6 +1,6 @@
 /**
  * @file Server-side CAIP-122 payload verification and session utilities.
- * Backend-agnostic — compatible with Node.js 20+ and Edge runtimes (Cloudflare Workers, Next.js, Fastify).
+ * Backend-agnostic — compatible with Node.js 22+ and Edge runtimes (Cloudflare Workers, Next.js, Fastify).
  */
 
 import { parseCaip2ChainId } from '@tuwaio/orbit-core';

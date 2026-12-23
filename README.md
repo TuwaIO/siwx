@@ -30,7 +30,7 @@ Inside the monorepo, packages are split into two layers:
 - **[`@tuwaio/siwx-evm`](./packages/siwx-evm)**: EVM signer and verifiers: EIP-191 for EOA wallets, EIP-1271 and ERC-6492 for smart contract wallets, deployed or not, on the chain they signed for. Peer dependencies: `viem`, `@wagmi/core`.
 - **[`@tuwaio/siwx-solana`](./packages/siwx-solana)**: Solana signer and ed25519 verifier (Web Crypto). Peer dependencies: `@solana/kit`, `@wallet-standard/base`.
 - **[`@tuwaio/siwx-react`](./packages/siwx-react)**: `useSiwx` and `useSiwxSession` hooks, a zustand session store persisted to `localStorage`, and Satellite Connect helpers. Peer dependencies: `react`, `zustand`, `immer`.
-- **[`@tuwaio/siwx-server`](./packages/siwx-server)**: server-side verification, nonce and session stores, cookie helpers, Next.js App Router handlers (`@tuwaio/siwx-server/next`) and JWT/JWKS for external auth providers. Optional peer dependencies: `@tuwaio/siwx-evm`, `@tuwaio/siwx-solana`, `viem`.
+- **[`@tuwaio/siwx-server`](./packages/siwx-server)**: server-side verification, nonce and session stores, cookie helpers, Next.js App Router handlers (`@tuwaio/siwx-server/next`) and JWT/JWKS for external auth providers. Optional peer dependencies: `@tuwaio/siwx-evm`, `@tuwaio/siwx-solana`.
 
 All L2 packages have `@tuwaio/siwx-core` and `@tuwaio/orbit-core` as peer dependencies.
 
