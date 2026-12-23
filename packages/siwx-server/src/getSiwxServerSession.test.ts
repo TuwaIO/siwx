@@ -230,6 +230,26 @@ describe('getSiwxServerSession()', () => {
   });
 
   describe('Edge cases and empty inputs', () => {
+    it('returns null for a signed-out visitor whose browser holds a cookie named "cookie"', async () => {
+      const cookies = new Map([['cookie', { name: 'cookie', value: 'accepted' }]]);
+      const session = await getSiwxServerSession({
+        cookieSource: { get: (name: string) => cookies.get(name) },
+        sessionStore: new MemorySiwxSessionStore(),
+      });
+      expect(session).toBeNull();
+    });
+
+    it('reads the Cookie header from an object that gives headers by their names', async () => {
+      const sessionStore = new MemorySiwxSessionStore();
+      const record = await sessionStore.create({ session: sampleSession, ttlSeconds: 3600 });
+      const headers: Record<string, string> = { cookie: `theme=dark; siwx-session-v2=${record.id}` };
+      const session = await getSiwxServerSession({
+        cookieSource: { get: (name: string) => headers[name] ?? null },
+        sessionStore,
+      });
+      expect(session).toEqual(sampleSession);
+    });
+
     it('returns null if cookieSource is null or undefined', async () => {
       const session = await getSiwxServerSession({
         cookieSource: null,

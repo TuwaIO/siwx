@@ -626,9 +626,10 @@ export async function getSiwxServerSession(options: GetSiwxServerSessionOptions)
       cookieValue = raw.value;
     } else if (typeof raw === 'string') {
       cookieValue = raw.includes('=') ? parseCookie(raw, cookieName) : raw;
-    } else if (typeof (cookieSource as Headers).get === 'function') {
-      const header = (cookieSource as Headers).get('cookie');
-      if (header) {
+    } else {
+      // An object that gives headers by their names. A cookie store answers with an object: a cookie named "cookie"
+      const header = (cookieSource as { get: (name: string) => unknown }).get('cookie');
+      if (typeof header === 'string') {
         cookieValue = parseCookie(header, cookieName);
       }
     }

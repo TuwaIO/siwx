@@ -2,7 +2,7 @@
 
 > **isCrossSiteRequest**(`request`, `options?`): `boolean`
 
-Defined in: siwx-server/src/crossSite.ts:44
+Defined in: [siwx-server/src/crossSite.ts:44](https://github.com/TuwaIO/siwx/blob/main/packages/siwx-server/src/crossSite.ts#L44)
 
 Tells whether a page of another site made the browser send this request. Ask it in your own route handlers before a
 request opens or ends a session: a browser sends a form of any site to yours and keeps the cookie of the answer,
