@@ -42,6 +42,41 @@ describe('useSiwxSession()', () => {
 });
 
 describe('useSiwx()', () => {
+  it('signs in and out in a browser whose storage is full', async () => {
+    const { result } = renderHook(() => useSiwx());
+    const fullStorage = vi.spyOn(Storage.prototype, 'setItem').mockImplementation(() => {
+      throw new DOMException('The quota has been exceeded.', 'QuotaExceededError');
+    });
+    const address = 'eip155:1:0xAb5801a7D398351b8bE11C439e05C5B3259aeC9B';
+    const onSuccess = vi.fn();
+    const onError = vi.fn();
+
+    try {
+      await act(() =>
+        result.current.signIn({
+          signer: async () => '0xsignature',
+          verifier: async () => ({
+            domain: 'app.tuwa.io',
+            address,
+            chainId: 'eip155:1',
+            issuedAt: '2026-08-06T08:00:00.000Z',
+          }),
+          fields: { domain: 'app.tuwa.io', address, uri: 'https://app.tuwa.io', chainId: 'eip155:1' },
+          onSuccess,
+          onError,
+        }),
+      );
+      expect(onError).not.toHaveBeenCalled();
+      expect(onSuccess).toHaveBeenCalledWith(expect.objectContaining({ address }));
+      expect(useSiwxSessionStore.getState().status).toBe('authenticated');
+
+      act(() => result.current.signOut());
+      expect(useSiwxSessionStore.getState()).toMatchObject({ status: 'idle', session: null });
+    } finally {
+      fullStorage.mockRestore();
+    }
+  });
+
   it('orchestrates complete sign-in flow successfully: build -> sign -> verify -> setAuthenticated', async () => {
     const mockSigner = vi.fn().mockResolvedValue('0xsignature123');
     const mockVerifier = vi.fn().mockResolvedValue({

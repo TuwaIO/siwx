@@ -157,7 +157,8 @@ The store saves the verified session to `localStorage`. Clear the key (or call `
 
 - Only an `authenticated` session is saved; `reset` and a failed or new sign-in write `null`.
 - The saved session is restored when `useSiwx` or `useSiwxSession` first mounts, after hydration, so server rendering and the first client render are always `idle`. It is not restored once its `expirationTime` has passed. Outside React, call `useSiwxSessionStore.persist.rehydrate()`.
-- Nothing is saved until the session has been restored, and nothing is read or written during server rendering or when `localStorage` is unavailable.
+- Until the saved session has been restored, only a finished sign-in and `reset` change the storage. Nothing is read or written during server rendering or when `localStorage` is unavailable.
+- In a browser whose storage is full, signing in and out works as usual, and the session lasts until the page is reloaded. The session saved before is removed.
 - The session cookie itself is set by your backend as an `HttpOnly` cookie that scripts cannot read.
 
 ---

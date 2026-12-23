@@ -172,6 +172,19 @@ function withoutStaleSession(
 }
 
 /**
+ * Saves the session where the browser has room for it. A storage that is full must not stop a sign-in or a sign-out, and
+ * the session saved before goes then: the next page load would show its account as the one signed in.
+ * @internal
+ */
+function saveSession(name: string, value: StorageValue<PersistedSession>): void {
+  try {
+    jsonStorage?.setItem(name, value);
+  } catch {
+    jsonStorage?.removeItem(name);
+  }
+}
+
+/**
  * Persist storage that ignores intermediate writes until the stored session has been restored, so that an early
  * `setError` or `setBuilding` cannot erase it. Explicit `reset()` clears storage directly.
  * @internal
@@ -184,7 +197,7 @@ const sessionPersistStorage: PersistStorage<PersistedSession> = {
       : withoutStaleSession(name, value);
   },
   setItem: (name, value) => {
-    if (useSiwxSessionStore.persist.hasHydrated()) jsonStorage?.setItem(name, value);
+    if (useSiwxSessionStore.persist.hasHydrated()) saveSession(name, value);
   },
   removeItem: (name) => jsonStorage?.removeItem(name),
 };
@@ -198,7 +211,8 @@ const sessionPersistStorage: PersistStorage<PersistedSession> = {
  * It is restored after a page reload when {@link useSiwx} or {@link useSiwxSession} first mounts (not during
  * server rendering, so there is no hydration mismatch), unless its `expirationTime` has passed: an expired or
  * incomplete stored session is removed from `localStorage` then. Outside React call
- * `useSiwxSessionStore.persist.rehydrate()`. Only the session is saved, never the status of a sign-in in progress.
+ * `useSiwxSessionStore.persist.rehydrate()`. Only the session is saved, never the status of a sign-in in progress. In
+ * a browser whose storage is full or blocked the session lasts until the page is reloaded.
  *
  * The store is a module-level singleton shared by every component, and it is UI state only: servers must verify
  * the session cookie, never trust this store.
@@ -242,11 +256,7 @@ export const useSiwxSessionStore = create<SiwxSessionStore>()(
         // Persist directly if setAuthenticated runs before hydration completes, since sessionPersistStorage
         // ignores pre-hydration writes; otherwise a reload would resurrect an older stored session.
         if (!useSiwxSessionStore.persist.hasHydrated()) {
-          try {
-            jsonStorage?.setItem(SESSION_STORAGE_KEY, { state: { session: nextSession }, version: 0 });
-          } catch {
-            // Best-effort persistence: full or restricted browser storage must not break sign-in state.
-          }
+          saveSession(SESSION_STORAGE_KEY, { state: { session: nextSession }, version: 0 });
         }
       },
 

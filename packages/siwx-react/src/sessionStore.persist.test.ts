@@ -27,7 +27,10 @@ function readStoredSession() {
 }
 
 beforeEach(() => localStorage.clear());
-afterEach(() => localStorage.clear());
+afterEach(() => {
+  vi.restoreAllMocks();
+  localStorage.clear();
+});
 
 // A browser that blocks site data throws on reaching `window.localStorage`, so the store must load and keep working
 // for the page, with nothing saved
@@ -51,6 +54,48 @@ it('works with nothing saved when the browser blocks storage', async () => {
     else delete (window as { localStorage?: Storage }).localStorage;
     vi.resetModules();
   }
+});
+
+describe('a browser storage without room', () => {
+  const MESSAGE = { ...SESSION, uri: 'https://app.tuwa.io', version: '1', nonce: 'a4f3b2c1d0e5f678' } as const;
+  const OLDER = { ...SESSION, address: 'eip155:1:0x52908400098527886E0F7030069857D2E4169EE7' };
+
+  const fillStorage = () =>
+    vi.spyOn(Storage.prototype, 'setItem').mockImplementation(() => {
+      throw new DOMException('The quota has been exceeded.', 'QuotaExceededError');
+    });
+
+  it.each(['restored', 'not restored yet'])('takes every step of a sign-in and a sign-out: %s', async (state) => {
+    const store = await loadStore();
+    if (state === 'restored') await store.persist.rehydrate();
+    fillStorage();
+
+    store.getState().setBuilding();
+    store.getState().setSigning();
+    store.getState().setVerifying();
+    expect(store.getState().status).toBe('verifying');
+    store.getState().setAuthenticated(MESSAGE);
+    expect(store.getState()).toMatchObject({ status: 'authenticated', session: { address: SESSION.address } });
+    store.getState().setError('refused');
+    expect(store.getState()).toMatchObject({ status: 'error', error: 'refused' });
+    store.getState().reset();
+    expect(store.getState()).toMatchObject({ status: 'idle', session: null });
+  });
+
+  // What stays there is what the next page load shows as signed in
+  it.each(['restored', 'not restored yet'])('keeps no earlier session of another account: %s', async (state) => {
+    storeSession(OLDER);
+    const store = await loadStore();
+    if (state === 'restored') await store.persist.rehydrate();
+    fillStorage();
+
+    store.getState().setAuthenticated(MESSAGE);
+    expect(readStoredSession()).toBeUndefined();
+
+    const afterReload = await loadStore();
+    await afterReload.persist.rehydrate();
+    expect(afterReload.getState().session).toBeNull();
+  });
 });
 
 describe('useSiwxSessionStore persistence', () => {
