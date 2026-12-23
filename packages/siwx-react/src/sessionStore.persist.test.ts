@@ -123,6 +123,22 @@ describe('useSiwxSessionStore persistence', () => {
     expect(store.getState().session).toEqual(SESSION);
   });
 
+  // The person has pressed Sign in: a session of an earlier visit over it would show them signed in before they signed
+  it.each(['setBuilding', 'setSigning', 'setVerifying'] as const)(
+    'does not restore a session over a sign-in that has begun: %s',
+    async (step) => {
+      storeSession(SESSION);
+      const store = await loadStore();
+      store.getState()[step]();
+      const { status } = store.getState();
+
+      await store.persist.rehydrate();
+
+      expect(status).not.toBe('idle');
+      expect(store.getState()).toMatchObject({ status, session: null });
+    },
+  );
+
   it('does not restore an expired session', async () => {
     storeSession({ ...SESSION, expirationTime: '2020-01-01T00:00:00.000Z' });
     const store = await loadStore();
