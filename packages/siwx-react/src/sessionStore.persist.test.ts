@@ -206,6 +206,32 @@ describe('useSiwxSessionStore persistence', () => {
     },
   );
 
+  // The session kept so far is not the one the person is signing in to: left there, a reload would show them signed in
+  it.each(['setBuilding', 'setError'] as const)(
+    'takes the kept session away once another sign-in begins: %s',
+    async (step) => {
+      storeSession(SESSION);
+      const store = await loadStore();
+      await store.persist.rehydrate();
+      expect(store.getState().status).toBe('authenticated');
+
+      store.getState()[step]('refused');
+
+      expect(localStorage).toHaveLength(0);
+    },
+  );
+
+  // An error that comes before the page has read what is kept (a wallet that answers at once) says nothing of it
+  it('leaves the kept session alone until it has been read', async () => {
+    storeSession(SESSION);
+    const store = await loadStore();
+
+    store.getState().setError('refused');
+
+    expect(store.persist.hasHydrated()).toBe(false);
+    expect(readStoredSession()).toEqual(SESSION);
+  });
+
   it('persists setAuthenticated called before rehydration so reload never resurrects an older stored session', async () => {
     const olderSession = {
       ...SESSION,
