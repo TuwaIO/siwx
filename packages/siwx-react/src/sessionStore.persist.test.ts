@@ -177,7 +177,7 @@ describe('useSiwxSessionStore persistence', () => {
     await store.persist.rehydrate();
 
     store.getState().setBuilding();
-    expect(readStoredSession()).toBeNull();
+    expect(localStorage.getItem(STORAGE_KEY)).toBeNull();
 
     store.getState().setAuthenticated({
       ...SESSION,
@@ -189,8 +189,22 @@ describe('useSiwxSessionStore persistence', () => {
     expect(readStoredSession()).toEqual(SESSION);
 
     store.getState().reset();
-    expect(readStoredSession()).toBeNull();
+    expect(localStorage.getItem(STORAGE_KEY)).toBeNull();
   });
+
+  // An app that clears the session of an earlier visit on every page load calls `reset` for a visitor who never signed
+  // in: a record without a session told nothing and stayed in the browser for good
+  it.each(['reset', 'setBuilding', 'setSigning', 'setVerifying', 'setError'] as const)(
+    'leaves no record in the browser while nobody is signed in: %s',
+    async (step) => {
+      const store = await loadStore();
+      await store.persist.rehydrate();
+
+      store.getState()[step]('refused');
+
+      expect(localStorage).toHaveLength(0);
+    },
+  );
 
   it('persists setAuthenticated called before rehydration so reload never resurrects an older stored session', async () => {
     const olderSession = {
