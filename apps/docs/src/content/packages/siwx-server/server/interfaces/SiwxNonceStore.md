@@ -1,6 +1,6 @@
 # SiwxNonceStore
 
-Defined in: [siwx-server/src/types.ts:151](https://github.com/TuwaIO/siwx/blob/main/packages/siwx-server/src/types.ts#L151)
+Defined in: [siwx-server/src/types.ts:176](https://github.com/TuwaIO/siwx/blob/main/packages/siwx-server/src/types.ts#L176)
 
 Storage contract for single-use challenge nonces, used by `createSiwxApiHandler`. Implementations must be shared
 by every server instance and `consume` must be atomic (for example Redis `GETDEL`).
@@ -12,7 +12,7 @@ by every server instance and `consume` must be atomic (for example Redis `GETDEL
 
 > **consume**(`input`): `Promise`\<`boolean`\>
 
-Defined in: [siwx-server/src/types.ts:167](https://github.com/TuwaIO/siwx/blob/main/packages/siwx-server/src/types.ts#L167)
+Defined in: [siwx-server/src/types.ts:192](https://github.com/TuwaIO/siwx/blob/main/packages/siwx-server/src/types.ts#L192)
 
 Atomically removes a nonce, so that each nonce is accepted once.
 
@@ -40,7 +40,7 @@ The nonce string to consume.
 
 > **issue**(`input`): `Promise`\<`void`\>
 
-Defined in: [siwx-server/src/types.ts:159](https://github.com/TuwaIO/siwx/blob/main/packages/siwx-server/src/types.ts#L159)
+Defined in: [siwx-server/src/types.ts:184](https://github.com/TuwaIO/siwx/blob/main/packages/siwx-server/src/types.ts#L184)
 
 Stores a newly issued nonce.
 

@@ -18,6 +18,9 @@ export interface ServerVerifyOptions {
 
   /**
    * Skips the check that the message `expirationTime` has not passed. Not recommended in production.
+   *
+   * The handlers of `@tuwaio/siwx-server/next` open no session for an expired message with it either: the session would
+   * end with the message.
    * @default false
    */
   skipExpiration?: boolean;
@@ -38,6 +41,22 @@ export interface ServerVerifyOptions {
 }
 
 /**
+ * Options of {@link isCrossSiteRequest}: which pages are yours, besides those on the host of the request.
+ */
+export interface CrossSiteRequestOptions {
+  /**
+   * The policy of your sign-in. Pages on its `expectedDomain` and on the origin of its `expectedUri` are yours.
+   */
+  policy?: Pick<SiwxVerificationPolicy, 'expectedDomain' | 'expectedUri'>;
+
+  /**
+   * Origins of other pages of yours, scheme and host.
+   * @example ["https://admin.example.org"]
+   */
+  trustedOrigins?: string[];
+}
+
+/**
  * How a signature was verified:
  *
  * - `eip191`: by the key of an EVM account, which controls the address on every chain;
@@ -47,6 +66,8 @@ export interface ServerVerifyOptions {
  *
  * A smart contract wallet is controlled on each chain separately: the same address can have other owners on another
  * network.
+ *
+ * New members come in minor versions: keep a default branch.
  */
 export type SiwxVerificationMethod = 'eip191' | 'eip1271' | 'erc6492' | 'ed25519';
 
@@ -100,7 +121,10 @@ export interface SiwxSessionRecord {
   subjectId?: string;
   /** Timestamp in milliseconds when the session record was created. */
   createdAt: number;
-  /** Timestamp in milliseconds when the session record expires. */
+  /**
+   * Timestamp in milliseconds when the session record expires. Compared with the clock whenever the session is read, so
+   * a store that keeps seconds has to convert it: a value in seconds has always expired.
+   */
   expiresAt: number;
 }
 
@@ -120,7 +144,8 @@ export interface SiwxSessionStore {
   create(input: { session: SiwxSession; ttlSeconds: number }): Promise<SiwxSessionRecord>;
 
   /**
-   * Retrieves a session record by its ID. Session expiry is enforced here: SIWX does not compare `expiresAt` itself.
+   * Retrieves a session record by its ID. SIWX also refuses a record whose `expiresAt`, or the `expirationTime` of its
+   * message, has passed.
    * @param id - The session ID.
    * @returns The session record, or `null` if it does not exist or has expired.
    */
@@ -184,7 +209,7 @@ export interface StatelessDemoTokenPayload {
   nonce: string;
   /** `issuedAt` of the signed message. */
   issuedAt: string;
-  /** Expiry of the token: the message `expirationTime`, or the issuing time plus the token TTL. */
+  /** Expiry of the token: the message `expirationTime` (capped by the token TTL), or the issuing time plus the token TTL. */
   expirationTime?: string;
   /** Random ID of the token. */
   sessionId: string;
@@ -202,7 +227,13 @@ export interface StatelessDemoLimits {
    * uses 65536.
    * @default 65536 (64 KB)
    */
-  maxTransactionPayloadBytes?: number;
+  maxBodyBytes?: number;
+  /**
+   * Maximum number of active consumed nonces tracked in memory during the 300-second nonce window. Once full,
+   * further verifications fail closed until older entries expire so replay tracking cannot grow without bound.
+   * @default 10000
+   */
+  maxUsedNonces?: number;
 }
 
 /**

@@ -125,6 +125,57 @@ describe('getSiwxServerSession()', () => {
 
       expect(session).toBeNull();
     });
+
+    it('returns null when durable session expirationTime has passed despite remaining store TTL', async () => {
+      const sessionStore = new MemorySiwxSessionStore({ allowInProduction: true });
+      const record = await sessionStore.create({
+        session: {
+          ...sampleSession,
+          expirationTime: new Date(Date.now() - 60_000).toISOString(),
+        },
+        ttlSeconds: 604_800,
+      });
+
+      const session = await getSiwxServerSession({
+        cookieSource: `siwx-session-v2=${record.id}`,
+        sessionStore,
+      });
+
+      expect(session).toBeNull();
+    });
+
+    it('reads only the Cookie header from Headers instances so a custom header cannot spoof a session cookie', async () => {
+      const sessionStore = new MemorySiwxSessionStore({ allowInProduction: true });
+      const realRecord = await sessionStore.create({ session: sampleSession, ttlSeconds: 3600 });
+      const attackerSession: SiwxSession = {
+        ...sampleSession,
+        address: 'eip155:1:0x9999999999999999999999999999999999999999',
+      };
+      const attackerRecord = await sessionStore.create({ session: attackerSession, ttlSeconds: 3600 });
+
+      // Spoofed HTTP header named after the session cookie without a real Cookie header must resolve to null
+      const spoofOnlyHeaders = new Headers({
+        'siwx-session-v2': attackerRecord.id,
+      });
+      expect(
+        await getSiwxServerSession({
+          cookieSource: spoofOnlyHeaders,
+          sessionStore,
+        }),
+      ).toBeNull();
+
+      // When both exist, only the Cookie header is consulted
+      const mixedHeaders = new Headers({
+        'siwx-session-v2': attackerRecord.id,
+        cookie: `siwx-session-v2=${realRecord.id}`,
+      });
+      expect(
+        await getSiwxServerSession({
+          cookieSource: mixedHeaders,
+          sessionStore,
+        }),
+      ).toEqual(sampleSession);
+    });
   });
 
   describe('Stateless Demo Profile (signingSecret)', () => {
@@ -179,6 +230,26 @@ describe('getSiwxServerSession()', () => {
   });
 
   describe('Edge cases and empty inputs', () => {
+    it('returns null for a signed-out visitor whose browser holds a cookie named "cookie"', async () => {
+      const cookies = new Map([['cookie', { name: 'cookie', value: 'accepted' }]]);
+      const session = await getSiwxServerSession({
+        cookieSource: { get: (name: string) => cookies.get(name) },
+        sessionStore: new MemorySiwxSessionStore(),
+      });
+      expect(session).toBeNull();
+    });
+
+    it('reads the Cookie header from an object that gives headers by their names', async () => {
+      const sessionStore = new MemorySiwxSessionStore();
+      const record = await sessionStore.create({ session: sampleSession, ttlSeconds: 3600 });
+      const headers: Record<string, string> = { cookie: `theme=dark; siwx-session-v2=${record.id}` };
+      const session = await getSiwxServerSession({
+        cookieSource: { get: (name: string) => headers[name] ?? null },
+        sessionStore,
+      });
+      expect(session).toEqual(sampleSession);
+    });
+
     it('returns null if cookieSource is null or undefined', async () => {
       const session = await getSiwxServerSession({
         cookieSource: null,

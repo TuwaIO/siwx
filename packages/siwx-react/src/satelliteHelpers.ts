@@ -39,9 +39,12 @@ export interface MinimalSatelliteConnection {
 export interface SatelliteSiwxFieldOptions {
   /** Message `domain`. Defaults to `window.location.host` (empty string outside the browser). */
   domain?: string;
-  /** Message `uri`. Defaults to `window.location.href` (empty string outside the browser). */
+  /** Message `uri`. Defaults to `window.location.origin`, the site without the open page (empty string outside the browser). */
   uri?: string;
-  /** Human-readable statement shown in the wallet. */
+  /**
+   * Human-readable statement shown in the wallet, ASCII only. A Solana message has one of the package where you give
+   * none (see `buildMessage` of `@tuwaio/siwx-core`).
+   */
   statement?: string;
   /** Explicit ISO 8601 `expirationTime`. Takes precedence over `expirationSeconds`. */
   expirationTime?: string;
@@ -59,7 +62,8 @@ export interface SatelliteSiwxFieldOptions {
 }
 
 /**
- * Builds the CAIP-122 `fields` for `useSiwx().signIn` from an active Satellite Connect connection.
+ * Builds the CAIP-122 `fields` for `useSiwx().signIn` from an active Satellite Connect connection. The address is kept
+ * with the letters the connection has: an EVM one is to be in its EIP-55 form, as `wagmi` gives it.
  *
  * The connection is treated as EVM when its address starts with `0x` or `eip155:`, its `chainId` is a number or
  * starts with `eip155:`, or it has a `connector`; otherwise it is treated as Solana. The CAIP-2 `chainId` and the
@@ -119,7 +123,7 @@ export function getSatelliteSiwxFields(
 
   return {
     domain: options?.domain ?? (typeof window !== 'undefined' ? window.location.host : ''),
-    uri: options?.uri ?? (typeof window !== 'undefined' ? window.location.href : ''),
+    uri: options?.uri ?? (typeof window !== 'undefined' ? window.location.origin : ''),
     statement: options?.statement,
     expirationTime,
     notBefore: options?.notBefore,

@@ -107,14 +107,12 @@ describe('JWT subjects across networks', () => {
     const chains: SiwxChainId[] = ['eip155:1', 'eip155:8453', 'eip155:11155111', 'eip155:4242424242424'];
 
     const claims = await Promise.all(chains.map((chainId) => jwtFor({ address: wallet.address, chainId }, sign)));
-    const lowercase = await jwtFor({ address: wallet.address.toLowerCase(), chainId: 'eip155:10' }, sign);
 
     for (const [index, claim] of claims.entries()) {
       expect(claim.sub).toBe(`eip155:${wallet.address.toLowerCase()}`);
       expect(claim.chain_id).toBe(chains[index]);
       expect(claim.caip10).toBe(`${chains[index]}:${wallet.address}`);
     }
-    expect(lowercase.sub).toBe(claims[0].sub);
   });
 
   it('signs in a Solana wallet on every cluster and both chain ID forms, with one subject per account', async () => {

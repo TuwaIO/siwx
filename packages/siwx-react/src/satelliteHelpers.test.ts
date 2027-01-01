@@ -1,4 +1,5 @@
-import { describe, expect, it } from 'vitest';
+import { buildMessage } from '@tuwaio/siwx-core';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import { getSatelliteSiwxFields, isSessionMatchingConnection } from './satelliteHelpers';
 
@@ -7,6 +8,34 @@ const SOLANA_ACCOUNT = '4sGjMW1sUnHzSxGspuhpqLDx6wiyjNtZAMdL4VZHirAn';
 const OTHER_SOLANA_ACCOUNT = 'EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v';
 
 describe('getSatelliteSiwxFields', () => {
+  afterEach(() => {
+    vi.unstubAllGlobals();
+  });
+
+  it('signs in to the site, whatever page of it is open', () => {
+    vi.stubGlobal('window', { location: new URL('https://app.example.com:8443/search?q=shoes#top') });
+
+    const fields = getSatelliteSiwxFields({ address: EVM_ACCOUNT, chainId: 1 });
+    expect(fields.domain).toBe('app.example.com:8443');
+    expect(fields.uri).toBe('https://app.example.com:8443');
+  });
+
+  // EIP-4361 takes an EVM address with the letters of EIP-55 only, as wagmi gives it
+  it.each([EVM_ACCOUNT, `eip155:8453:${EVM_ACCOUNT}`])('keeps the letters of the address: %s', (address) => {
+    const fields = getSatelliteSiwxFields(
+      { address, chainId: 8453, connector: {} },
+      { domain: 'app.example.com', uri: 'https://app.example.com' },
+    );
+    const message = buildMessage({
+      ...fields,
+      version: '1',
+      nonce: 'a4f3b2c1d0e5f678',
+      issuedAt: '2026-08-06T08:00:00Z',
+    });
+
+    expect(message.split('\n')[1]).toBe(EVM_ACCOUNT);
+  });
+
   it('should generate fields for EVM connection with default expirationTime', () => {
     const activeConnection = {
       address: EVM_ACCOUNT,

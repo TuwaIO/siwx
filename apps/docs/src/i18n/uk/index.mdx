@@ -12,12 +12,12 @@
 
 TUWA побудовано етапами. Кожен етап спирається на попередні, а SIWX лежить у самій основі:
 
-| Етап                                       | Проєкти                                                                                                                            | Роль                                                        |
-| ------------------------------------------ | ---------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------- |
-| **1 — Базова автентифікація та примітиви** | **SIWX**, [Orbit Utils](https://orbit.docs.tuwa.io/)                                                                               | Автентифікація CAIP-122 і мультичейн-примітиви              |
-| **2 — Стан та підключення**                | [Satellite Connect](https://satellite.docs.tuwa.io/), [Pulsar](https://pulsar.docs.tuwa.io/)                                       | Машина станів підключення гаманців і відстеження транзакцій |
-| **3 — Бекенд та синхронізація**            | [Quasar Cloud](https://docs.tuwa.io/quasar) або [Quasar Community](https://github.com/TuwaIO/quasar-community) на власному сервері | Індексація транзакцій і синхронізація між пристроями        |
-| **4 — Інтерфейс користувача**              | [Nova UI Kit](https://stories.tuwa.io/)                                                                                            | Дизайн-система та компоненти React                          |
+| Етап                                       | Проєкти                                                                                                                                 | Роль                                                        |
+| ------------------------------------------ | --------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------- |
+| **1 — Базова автентифікація та примітиви** | **SIWX**, [Orbit Utils](https://orbit.docs.tuwa.io/)                                                                                    | Автентифікація CAIP-122 і мультичейн-примітиви              |
+| **2 — Стан та підключення**                | [Satellite Connect](https://satellite.docs.tuwa.io/), [Pulsar](https://pulsar.docs.tuwa.io/)                                            | Машина станів підключення гаманців і відстеження транзакцій |
+| **3 — Бекенд та синхронізація**            | [TUWA Quasar Cloud](https://docs.tuwa.io/quasar) або [Quasar Community](https://github.com/TuwaIO/quasar-community) на власному сервері | Індексація транзакцій і синхронізація між пристроями        |
+| **4 — Інтерфейс користувача**              | [Nova UI Kit](https://stories.tuwa.io/)                                                                                                 | Дизайн-система та компоненти React                          |
 
 Крім Orbit Utils (ідентифікатори мереж і акаунтів з `@tuwaio/orbit-core` та підписувач повідомлень Solana з `@tuwaio/orbit-solana`), SIWX ні від чого іншого в TUWA не залежить. Його використовують вищі рівні (наприклад, Satellite Connect і TUWA SDK), але ніколи навпаки. SIWX можна використовувати й окремо, у будь-якому застосунку.
 
@@ -50,14 +50,14 @@ Browser (@tuwaio/siwx-react)            Wallet            Your backend (@tuwaio/
 Повідомлення, яке підписує гаманець:
 
 ```text
-app.tuwa.io wants you to sign in with your blockchain account:
-eip155:1:0xAb5801a7D398351b8bE11C439e05C5B3259aeC9B
+app.tuwa.io wants you to sign in with your Ethereum account:
+0xAb5801a7D398351b8bE11C439e05C5B3259aeC9B
 
 Sign in to TUWA.
 
 URI: https://app.tuwa.io
 Version: 1
-Chain ID: eip155:1
+Chain ID: 1
 Nonce: 3f9c1e2a7b4d8f6051c2e9a0d7b3f418
 Issued At: 2026-09-26T10:00:00.000Z
 Expiration Time: 2026-09-26T10:10:00.000Z
@@ -67,13 +67,13 @@ Expiration Time: 2026-09-26T10:10:00.000Z
 
 ## 🧩 Пакети [#-packages]
 
-| Пакет                                          | Рівень | Що надає                                                                                                                       | Peer-залежності                                                                                                               |
-| ---------------------------------------------- | ------ | ------------------------------------------------------------------------------------------------------------------------------ | ----------------------------------------------------------------------------------------------------------------------------- |
-| [`@tuwaio/siwx-core`](/packages/siwx-core)     | L1     | Створення, розбір і валідація повідомлень CAIP-122; політики верифікації, перевірка відповідності сесії, нонси, помилки й типи | `@tuwaio/orbit-core` ≥ 0.6.1                                                                                                  |
-| [`@tuwaio/siwx-evm`](/packages/siwx-evm)       | L2     | EVM-підписувач, верифікація EIP-191 (EOA), EIP-1271 і ERC-6492 (смарт-гаманці)                                                 | `@tuwaio/siwx-core`, `@tuwaio/orbit-core`, `viem` ≥ 2.18.6, `@wagmi/core` ≥ 3                                                 |
-| [`@tuwaio/siwx-solana`](/packages/siwx-solana) | L2     | Solana-підписувач, верифікація ed25519 через Web Crypto                                                                        | `@tuwaio/siwx-core`, `@tuwaio/orbit-core`, `@tuwaio/orbit-solana` ≥ 0.7.1, `@solana/kit` ≥ 6, `@wallet-standard/base` ≥ 1.1.0 |
-| [`@tuwaio/siwx-react`](/packages/siwx-react)   | L2     | Хуки `useSiwx` і `useSiwxSession`, сховище сесій zustand зі збереженням між перезавантаженнями, помічники Satellite Connect    | `@tuwaio/siwx-core`, `@tuwaio/orbit-core`, `react` ≥ 18, `zustand` ≥ 5, `immer` ≥ 10                                          |
-| [`@tuwaio/siwx-server`](/packages/siwx-server) | L2     | Серверна верифікація, сховища нонсів і сесій, cookie, обробники Next.js App Router, JWT/JWKS для зовнішньої автентифікації     | `@tuwaio/siwx-core`, `@tuwaio/orbit-core`; необов’язкові: `@tuwaio/siwx-evm` ≥ 0.5, `@tuwaio/siwx-solana`, `viem` ≥ 2         |
+| Пакет                                          | Рівень | Що надає                                                                                                                       | Peer-залежності                                                                                                                       |
+| ---------------------------------------------- | ------ | ------------------------------------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------- |
+| [`@tuwaio/siwx-core`](/packages/siwx-core)     | L1     | Створення, розбір і валідація повідомлень CAIP-122; політики верифікації, перевірка відповідності сесії, нонси, помилки й типи | `@tuwaio/orbit-core` ≥ 0.6.1                                                                                                          |
+| [`@tuwaio/siwx-evm`](/packages/siwx-evm)       | L2     | EVM-підписувач, верифікація EIP-191 (EOA), EIP-1271 і ERC-6492 (смарт-гаманці)                                                 | `@tuwaio/siwx-core`, `@tuwaio/orbit-core`, `viem` 2.x ≥ 2.38, `@wagmi/core` 3.x                                                       |
+| [`@tuwaio/siwx-solana`](/packages/siwx-solana) | L2     | Solana-підписувач, верифікація ed25519 через Web Crypto                                                                        | `@tuwaio/siwx-core`, `@tuwaio/orbit-core`, `@tuwaio/orbit-solana` ≥ 0.7.1, `@solana/kit` 6.x–8.x, `@wallet-standard/base` 1.x ≥ 1.1.0 |
+| [`@tuwaio/siwx-react`](/packages/siwx-react)   | L2     | Хуки `useSiwx` і `useSiwxSession`, сховище сесій zustand зі збереженням між перезавантаженнями, помічники Satellite Connect    | `@tuwaio/siwx-core`, `@tuwaio/orbit-core`, `react` ≥ 18, `zustand` 5.x, `immer` 10.x або 11.x                                         |
+| [`@tuwaio/siwx-server`](/packages/siwx-server) | L2     | Серверна верифікація, сховища нонсів і сесій, cookie, обробники Next.js App Router, JWT/JWKS для зовнішньої автентифікації     | `@tuwaio/siwx-core`, `@tuwaio/orbit-core`; необов’язкові: `@tuwaio/siwx-evm` ≥ 0.5, `@tuwaio/siwx-solana`, `viem` ≥ 2.38              |
 
 Кожна сторінка пакета показує README пакета, а за ним — довідник усіх експортів, згенерований із вихідного коду TypeScript.
 

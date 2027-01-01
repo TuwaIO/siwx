@@ -1,5 +1,5 @@
 export type { UseSiwxReturn, UseSiwxSignInOptions } from './hooks';
-export { useSiwx, useSiwxSession } from './hooks';
+export { SIGN_IN_INTERRUPTED, useSiwx, useSiwxSession } from './hooks';
 export type { MinimalSatelliteConnection, SatelliteSiwxFieldOptions } from './satelliteHelpers';
 export { createSatelliteSiwxSigner, getSatelliteSiwxFields, isSessionMatchingConnection } from './satelliteHelpers';
 export type { SiwxClientSession, SiwxSessionActions, SiwxSessionState, SiwxSessionStore } from './sessionStore';

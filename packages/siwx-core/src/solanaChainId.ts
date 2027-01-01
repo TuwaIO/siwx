@@ -29,7 +29,7 @@ export function normalizeSolanaChainId(chainId: string): string {
  * genesis-hash chain ID (see {@link normalizeSolanaChainId}).
  *
  * @param chainId - The CAIP-2 chain ID of a message or session.
- * @param allowedChainIds - The allowed CAIP-2 chain IDs. Missing or empty allows every chain.
+ * @param allowedChainIds - The allowed CAIP-2 chain IDs. Without a list every chain is allowed, with an empty one none.
  * @returns `true` when the chain is allowed.
  *
  * @example
@@ -39,7 +39,7 @@ export function normalizeSolanaChainId(chainId: string): string {
  * ```
  */
 export function isChainIdAllowed(chainId: string, allowedChainIds?: readonly string[]): boolean {
-  if (!allowedChainIds || allowedChainIds.length === 0) return true;
+  if (!allowedChainIds) return true;
   const normalized = normalizeSolanaChainId(chainId);
   return allowedChainIds.some((allowed) => normalizeSolanaChainId(allowed) === normalized);
 }

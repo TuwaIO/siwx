@@ -50,15 +50,19 @@ describe('verifyEip1271()', () => {
     expect(data).toContain(SIGNATURE.slice(2));
   });
 
-  it('refuses a contract wallet that signs in as the same address of another network', async () => {
+  // The text names one network, on which the wallet is asked
+  it('refuses a message that names another network beside the address', async () => {
     const { client, call } = clientOf(8453);
-    const message = messageOn('eip155:8453').replace('eip155:8453:', 'eip155:1:');
-    expect(message).toContain(`eip155:1:${SMART_CONTRACT_ADDRESS}`);
+    const message = messageOn('eip155:8453').replace(
+      `\n${SMART_CONTRACT_ADDRESS}`,
+      `\neip155:1:${SMART_CONTRACT_ADDRESS}`,
+    );
+    expect(message).toContain(`\neip155:1:${SMART_CONTRACT_ADDRESS}\n`);
 
     const result = await verifyEip1271(message, SIGNATURE, { publicClient: client });
 
     expect(result.success).toBe(false);
-    expect(result.error).toContain('eip155:8453');
+    expect(result.error).toContain('address');
     expect(call).not.toHaveBeenCalled();
   });
 
@@ -104,12 +108,34 @@ describe('verifyEip1271()', () => {
     expect(call).not.toHaveBeenCalled();
   });
 
-  it('uses a client without a chain for any chain', async () => {
-    const { client } = clientOf(undefined);
+  it('refuses a client without a chain', async () => {
+    const { client, call } = clientOf(undefined);
 
     const result = await verifyEip1271(messageOn('eip155:42161'), SIGNATURE, { publicClient: client });
 
-    expect(result.success).toBe(true);
+    expect(result.success).toBe(false);
+    expect(result.error).toContain('eip155:42161');
+    expect(call).not.toHaveBeenCalled();
+  });
+
+  it('refuses a chainless or wrong-chain client returned by a client function', async () => {
+    const chainless = clientOf(undefined);
+    const wrongChain = clientOf(1);
+
+    const resChainless = await verifyEip1271(messageOn('eip155:10'), SIGNATURE, {
+      publicClient: () => chainless.client,
+    });
+    const resWrongChain = await verifyEip1271(messageOn('eip155:10'), SIGNATURE, {
+      publicClient: () => wrongChain.client,
+    });
+
+    expect(resChainless.success).toBe(false);
+    expect(resChainless.error).toContain('eip155:10');
+    expect(chainless.call).not.toHaveBeenCalled();
+
+    expect(resWrongChain.success).toBe(false);
+    expect(resWrongChain.error).toContain('eip155:10');
+    expect(wrongChain.call).not.toHaveBeenCalled();
   });
 
   it('fails verification when publicClient is omitted', async () => {

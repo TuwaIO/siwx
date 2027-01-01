@@ -2,9 +2,10 @@
 
 > **getSatelliteSiwxFields**(`activeConnection`, `options?`): `Omit`\<[`SiwxMessageFields`](/packages/siwx-react/interfaces/SiwxMessageFields.md), `"nonce"` \| `"issuedAt"` \| `"version"`\>
 
-Defined in: [siwx-react/src/satelliteHelpers.ts:82](https://github.com/TuwaIO/siwx/blob/main/packages/siwx-react/src/satelliteHelpers.ts#L82)
+Defined in: [siwx-react/src/satelliteHelpers.ts:86](https://github.com/TuwaIO/siwx/blob/main/packages/siwx-react/src/satelliteHelpers.ts#L86)
 
-Builds the CAIP-122 `fields` for `useSiwx().signIn` from an active Satellite Connect connection.
+Builds the CAIP-122 `fields` for `useSiwx().signIn` from an active Satellite Connect connection. The address is kept
+with the letters the connection has: an EVM one is to be in its EIP-55 form, as `wagmi` gives it.
 
 The connection is treated as EVM when its address starts with `0x` or `eip155:`, its `chainId` is a number or
 starts with `eip155:`, or it has a `connector`; otherwise it is treated as Solana. The CAIP-2 `chainId` and the

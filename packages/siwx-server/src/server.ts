@@ -1,6 +1,6 @@
 /**
  * @file Server-side CAIP-122 payload verification and session utilities.
- * Backend-agnostic — compatible with Node.js 20+ and Edge runtimes (Cloudflare Workers, Next.js, Fastify).
+ * Backend-agnostic — compatible with Node.js 22+ and Edge runtimes (Cloudflare Workers, Next.js, Fastify).
  */
 
 import { parseCaip2ChainId } from '@tuwaio/orbit-core';
@@ -117,8 +117,8 @@ async function getCryptoKey(secret: string): Promise<CryptoKey> {
  *
  * @param session - The verified session to sign.
  * @param secret - Server-only signing secret of at least 32 characters.
- * @param ttlSeconds - Token lifetime in seconds, used only when the session has no `expirationTime`; otherwise the
- * token expires with the message.
+ * @param ttlSeconds - Maximum token lifetime in seconds. When `session.expirationTime` is set, the token expires at
+ * the earlier of `session.expirationTime` and `now + ttlSeconds`.
  * @returns The token, formatted as `{payload}.{signature}`.
  * @throws {Error} If `secret` is shorter than 32 characters.
  */
@@ -132,7 +132,21 @@ export async function signStatelessDemoSession(
   }
 
   const now = Date.now();
-  const expiresAt = now + ttlSeconds * 1000;
+  const maxExpiresAt = now + ttlSeconds * 1000;
+  let expirationTime: string;
+  if (session.expirationTime === undefined) {
+    expirationTime = new Date(maxExpiresAt).toISOString();
+  } else {
+    // Reject empty or unparseable expirationTime values so a signed demo token can never bypass expiry checks.
+    const trimmedExpiration = typeof session.expirationTime === 'string' ? session.expirationTime.trim() : '';
+    const messageExpiresAt = Date.parse(trimmedExpiration);
+    if (!trimmedExpiration || !Number.isFinite(messageExpiresAt)) {
+      throw new Error('[SIWX-SERVER] Invalid session expirationTime.');
+    }
+    // Cap stateless token expiry to the server-configured TTL so a far-future message expirationTime
+    // cannot extend the token beyond ttlSeconds, while preserving shorter or already-expired timestamps.
+    expirationTime = messageExpiresAt > maxExpiresAt ? new Date(maxExpiresAt).toISOString() : trimmedExpiration;
+  }
   const payload: StatelessDemoTokenPayload = {
     version: 1,
     address: session.address,
@@ -140,7 +154,7 @@ export async function signStatelessDemoSession(
     domain: session.domain,
     nonce: session.nonce,
     issuedAt: session.issuedAt,
-    expirationTime: session.expirationTime ?? new Date(expiresAt).toISOString(),
+    expirationTime,
     sessionId: generateNonce(),
     mode: 'demo',
   };
@@ -197,13 +211,18 @@ export async function verifyStatelessDemoSession(
 
     if (payload.version !== 1 || payload.mode !== 'demo') return null;
 
-    // Check expiration
-    if (payload.expirationTime) {
-      const expiresAt = new Date(payload.expirationTime).getTime();
-      const clockSkew = (policy?.clockSkewSeconds ?? 60) * 1000;
-      if (isNaN(expiresAt) || expiresAt + clockSkew < Date.now()) {
+    // Check expiration — test !== undefined explicitly so an empty string "" cannot skip expiry validation.
+    if (payload.expirationTime !== undefined) {
+      if (typeof payload.expirationTime !== 'string' || payload.expirationTime.trim().length === 0) {
         return null;
       }
+      const expiresAt = Date.parse(payload.expirationTime);
+      const clockSkew = (policy?.clockSkewSeconds ?? 60) * 1000;
+      if (!Number.isFinite(expiresAt) || expiresAt + clockSkew < Date.now()) {
+        return null;
+      }
+    } else if (policy?.requireExpirationTime) {
+      return null;
     }
 
     // Check domain policy
@@ -370,26 +389,34 @@ export function createClearCookie(opts: CookieOptions = {}): string {
 }
 
 /**
- * Reads one cookie from a `Cookie` request header. Pairs must be separated by `"; "`; values are returned as-is,
- * without URL-decoding.
+ * Reads one cookie from a `Cookie` request header. Pairs may be separated by `;` with optional whitespace; values are
+ * returned as-is (with surrounding optional whitespace trimmed), without URL-decoding.
  *
  * @param cookieHeader - The `Cookie` header value.
  * @param name - The cookie name.
  * @returns The cookie value, or `null` when the header is empty or has no such cookie.
  */
 export function parseCookie(cookieHeader: string | null | undefined, name: string): string | null {
-  if (!cookieHeader) return null;
-  const cookies = Object.fromEntries(
-    cookieHeader
-      .split('; ')
-      .filter(Boolean)
-      .map((c) => {
-        const parts = c.split('=');
-        return [parts[0].trim(), parts.slice(1).join('=')];
-      }),
-  );
-  return cookies[name] ?? null;
+  if (!cookieHeader || !name) return null;
+  // Use a null-prototype object and Object.hasOwn so prototype keys (e.g. "toString", "constructor") never resolve.
+  // Keep the first matching cookie (RFC 6265) so trailing duplicates from broader scopes cannot shadow a host cookie.
+  const cookies: Record<string, string> = Object.create(null) as Record<string, string>;
+  for (const pair of cookieHeader.split(/;\s*/)) {
+    if (!pair) continue;
+    const separatorIndex = pair.indexOf('=');
+    if (separatorIndex <= 0) continue;
+    const key = pair.slice(0, separatorIndex).trim();
+    if (!key || Object.hasOwn(cookies, key)) continue;
+    cookies[key] = pair.slice(separatorIndex + 1).trim();
+  }
+  return Object.hasOwn(cookies, name) ? cookies[name] : null;
 }
+
+/** Why a store in memory refuses to run, and what to do: whoever meets it has often only run `next build` to try. */
+const memoryStoreRefusal = (name: string, kept: string) =>
+  `[SIWX-SERVER] ${name} must not be used in production: it keeps ${kept} in the memory of one process, and a restart ` +
+  'or a second server loses them. A production build, such as `next build`, stops here too. Use a store in Redis or in ' +
+  'your database instead: https://siwx.docs.tuwa.io/packages/siwx-server has one for Redis, ready to copy.';
 
 /**
  * In-memory {@link SiwxSessionStore} for local development and tests. Sessions live in a `Map` of the current
@@ -409,9 +436,7 @@ export class MemorySiwxSessionStore implements SiwxSessionStore {
       typeof globalThis !== 'undefined' &&
       (globalThis as unknown as { process?: { env?: { NODE_ENV?: string } } }).process?.env?.NODE_ENV === 'production';
     if (isProduction && !options?.allowInProduction) {
-      throw new Error(
-        '[SIWX-SERVER] MemorySiwxSessionStore must not be used in production. Connect Redis or a durable store.',
-      );
+      throw new Error(memoryStoreRefusal('MemorySiwxSessionStore', 'sessions'));
     }
   }
 
@@ -456,27 +481,48 @@ export class MemorySiwxSessionStore implements SiwxSessionStore {
  * they are lost on restart and not shared between instances or serverless invocations, so a nonce issued by one
  * instance is rejected by another.
  */
+/** Default maximum number of active unconsumed nonces kept in memory by {@link MemorySiwxNonceStore}. */
+const DEFAULT_MAX_MEMORY_NONCES = 10_000;
+
 export class MemorySiwxNonceStore implements SiwxNonceStore {
   private nonces = new Map<string, number>();
+  private readonly maxEntries: number;
 
   /**
    * @param options - Store options.
    * @param options.allowInProduction - Allows the store when `NODE_ENV` is `production`.
+   * @param options.maxEntries - Maximum number of unconsumed nonces kept in memory (defaults to 10000).
    * @throws {Error} When `process.env.NODE_ENV` is `production` and `allowInProduction` is not `true`.
    */
-  constructor(options?: { allowInProduction?: boolean }) {
+  constructor(options?: { allowInProduction?: boolean; maxEntries?: number }) {
     const isProduction =
       typeof globalThis !== 'undefined' &&
       (globalThis as unknown as { process?: { env?: { NODE_ENV?: string } } }).process?.env?.NODE_ENV === 'production';
     if (isProduction && !options?.allowInProduction) {
-      throw new Error(
-        '[SIWX-SERVER] MemorySiwxNonceStore must not be used in production. Connect Redis or a durable store.',
-      );
+      throw new Error(memoryStoreRefusal('MemorySiwxNonceStore', 'nonces'));
     }
+    // Fall back to the finite default cap if maxEntries is non-finite so NaN/Infinity cannot disable memory bounds.
+    const rawMaxEntries = options?.maxEntries;
+    this.maxEntries =
+      typeof rawMaxEntries === 'number' && Number.isFinite(rawMaxEntries)
+        ? Math.max(1, Math.floor(rawMaxEntries))
+        : DEFAULT_MAX_MEMORY_NONCES;
   }
 
   async issue(input: { nonce: string; ttlSeconds: number }): Promise<void> {
-    const expiresAt = Date.now() + input.ttlSeconds * 1000;
+    const now = Date.now();
+    // Bound in-memory nonce storage by pruning expired entries first and evicting the oldest unconsumed challenge if full.
+    if (this.nonces.size >= this.maxEntries) {
+      for (const [storedNonce, expiresAt] of this.nonces) {
+        if (expiresAt < now) this.nonces.delete(storedNonce);
+      }
+      while (this.nonces.size >= this.maxEntries) {
+        const oldestKey = this.nonces.keys().next().value;
+        if (oldestKey === undefined) break;
+        this.nonces.delete(oldestKey);
+      }
+    }
+    const expiresAt = now + input.ttlSeconds * 1000;
     this.nonces.set(input.nonce, expiresAt);
   }
 
@@ -487,6 +533,46 @@ export class MemorySiwxNonceStore implements SiwxNonceStore {
     if (expiresAt < Date.now()) return false;
     return true;
   }
+}
+
+/**
+ * Checks that a stored durable session record is not past its store expiry or the signed message's own
+ * `expirationTime`, and satisfies the active policy (`expectedDomain`, `allowedChainIds`, `requireExpirationTime`).
+ * @internal
+ */
+export function isStoredSessionValid(
+  record: SiwxSessionRecord | null | undefined,
+  policy?: import('@tuwaio/siwx-core').SiwxVerificationPolicy,
+  now: number = Date.now(),
+): record is SiwxSessionRecord {
+  if (!record?.session) return false;
+  // Reject non-finite expiresAt values (e.g. NaN or Infinity) so malformed records never pass expiry checks.
+  if (!Number.isFinite(record.expiresAt) || record.expiresAt <= now) return false;
+
+  // Reject immediately once the signed message's expirationTime has passed, regardless of store TTL.
+  if (record.session.expirationTime !== undefined) {
+    const expiresAt = Date.parse(record.session.expirationTime);
+    if (!Number.isFinite(expiresAt) || expiresAt <= now) {
+      return false;
+    }
+  }
+
+  if (policy) {
+    if (policy.expectedDomain !== undefined) {
+      const expected = Array.isArray(policy.expectedDomain) ? policy.expectedDomain : [policy.expectedDomain];
+      if (!expected.some((d) => d.toLowerCase() === record.session.domain.toLowerCase())) {
+        return false;
+      }
+    }
+    if (!isChainIdAllowed(record.session.chainId, policy.allowedChainIds)) {
+      return false;
+    }
+    if (policy.requireExpirationTime && !record.session.expirationTime) {
+      return false;
+    }
+  }
+
+  return true;
 }
 
 /**
@@ -530,6 +616,10 @@ export async function getSiwxServerSession(options: GetSiwxServerSessionOptions)
   ) {
     const header = (cookieSource as Request).headers.get('cookie');
     cookieValue = parseCookie(header, cookieName);
+  } else if (typeof Headers !== 'undefined' && cookieSource instanceof Headers) {
+    // Read only the Cookie header on Headers instances so an attacker-controlled HTTP header
+    // matching cookieName cannot spoof a session cookie.
+    cookieValue = parseCookie(cookieSource.get('cookie'), cookieName);
   } else if (typeof (cookieSource as { get: (name: string) => unknown }).get === 'function') {
     const raw = (cookieSource as { get: (name: string) => { value: string } | string | undefined | null }).get(
       cookieName,
@@ -538,9 +628,10 @@ export async function getSiwxServerSession(options: GetSiwxServerSessionOptions)
       cookieValue = raw.value;
     } else if (typeof raw === 'string') {
       cookieValue = raw.includes('=') ? parseCookie(raw, cookieName) : raw;
-    } else if (typeof (cookieSource as Headers).get === 'function') {
-      const header = (cookieSource as Headers).get('cookie');
-      if (header) {
+    } else {
+      // An object that gives headers by their names. A cookie store answers with an object: a cookie named "cookie"
+      const header = (cookieSource as { get: (name: string) => unknown }).get('cookie');
+      if (typeof header === 'string') {
         cookieValue = parseCookie(header, cookieName);
       }
     }
@@ -551,23 +642,7 @@ export async function getSiwxServerSession(options: GetSiwxServerSessionOptions)
   // 1. Durable session lookup
   if (sessionStore) {
     const record = await sessionStore.get(cookieValue);
-    if (!record?.session) return null;
-
-    if (policy) {
-      if (policy.expectedDomain !== undefined) {
-        const expected = Array.isArray(policy.expectedDomain) ? policy.expectedDomain : [policy.expectedDomain];
-        if (!expected.some((d) => d.toLowerCase() === record.session.domain.toLowerCase())) {
-          return null;
-        }
-      }
-      if (!isChainIdAllowed(record.session.chainId, policy.allowedChainIds)) {
-        return null;
-      }
-      if (policy.requireExpirationTime && !record.session.expirationTime) {
-        return null;
-      }
-    }
-
+    if (!isStoredSessionValid(record, policy)) return null;
     return record.session;
   }
 

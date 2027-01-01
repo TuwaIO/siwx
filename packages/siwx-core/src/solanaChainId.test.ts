@@ -27,9 +27,11 @@ describe('normalizeSolanaChainId', () => {
 });
 
 describe('isChainIdAllowed', () => {
-  it('allows every chain when the list is missing or empty', () => {
+  it('allows every chain without a list, and none with an empty one', () => {
     expect(isChainIdAllowed('eip155:1')).toBe(true);
-    expect(isChainIdAllowed('eip155:1', [])).toBe(true);
+    expect(isChainIdAllowed('eip155:1', undefined)).toBe(true);
+    expect(isChainIdAllowed('eip155:1', [])).toBe(false);
+    expect(isChainIdAllowed(DEVNET, [])).toBe(false);
   });
 
   it('matches a Solana cluster under its name and its genesis-hash ID', () => {

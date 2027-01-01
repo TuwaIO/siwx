@@ -7,6 +7,8 @@
 
 /**
  * CAIP-2 chain namespaces supported by SIWX: `eip155` (EVM) and `solana`.
+ *
+ * New members come in minor versions: keep a default branch.
  */
 export type SiwxChainNamespace = 'eip155' | 'solana';
 
@@ -38,14 +40,16 @@ export interface SiwxMessageFields {
   domain: string;
 
   /**
-   * CAIP-10 account ID of the signer: `{namespace}:{chainReference}:{address}`.
+   * CAIP-10 account ID of the signer: `{namespace}:{chainReference}:{address}`. An EVM address is given in its EIP-55
+   * form, as `getAddress` of `viem` returns it.
    * @example "eip155:1:0xAb5801a7D398351b8bE11C439e05C5B3259aeC9B"
    */
   address: string;
 
   /**
-   * Optional human-readable statement shown to the user. Must be a single line: `validateMessage`
-   * rejects statements that contain `\n`.
+   * Optional human-readable statement shown to the user, on a single line. ASCII only: letters, digits, spaces and
+   * `-._~:/?#[]@!$&'()*+,;=`. The message of a Solana account always has one, because some wallets show no request
+   * without it: where the field is empty, `buildMessage` writes `Sign in to prove that you own this account.`
    */
   statement?: string;
 
@@ -92,12 +96,14 @@ export interface SiwxMessageFields {
   notBefore?: string;
 
   /**
-   * Optional system-specific identifier of the request.
+   * Optional system-specific identifier of the request. Other characters than those of a part of a URI path are
+   * percent-encoded.
    */
   requestId?: string;
 
   /**
-   * Optional list of URIs the user wishes to have resolved as part of the sign-in.
+   * Optional list of URIs the user wishes to have resolved as part of the sign-in. In the text of a Solana message the
+   * chain stands before them.
    */
   resources?: string[];
 }
@@ -129,7 +135,8 @@ export interface SiwxVerificationPolicy {
   /**
    * Allowed CAIP-2 chain IDs. The message `chainId` must equal one of them exactly (bare references such as `"1"`
    * never match), except that a Solana cluster matches under its name and its genesis-hash chain ID (`solana:devnet`
-   * allows `solana:EtWTRABZaYq6iMfeYKouRu166VU2xqa1`, see `isChainIdAllowed`). An empty array allows every chain.
+   * allows `solana:EtWTRABZaYq6iMfeYKouRu166VU2xqa1`, see `isChainIdAllowed`). Without the field every chain is allowed,
+   * with an empty array none.
    * @example ["eip155:1", "solana:5eykt4UsFv8P8NJdTREpY1vzqKqZKvdp"]
    */
   allowedChainIds?: string[];
@@ -221,25 +228,4 @@ export interface SiwxVerifyResult {
    * Human-readable reason of the failure. Present only when `success` is `false`.
    */
   error?: string;
-}
-
-/**
- * Shape of a verifier for one CAIP-2 namespace.
- *
- * The SIWX packages do not implement or consume this interface: the chain packages export plain functions
- * (`verifyEvmSignature` in `@tuwaio/siwx-evm`, `verifyEd25519` in `@tuwaio/siwx-solana`) that you can wrap into it
- * to build your own namespace registry.
- */
-export interface SiwxAdapter {
-  /**
-   * CAIP-2 namespace handled by the adapter.
-   */
-  namespace: SiwxChainNamespace;
-
-  /**
-   * Verifies a signed CAIP-122 message.
-   * @param payload - The message and signature to verify.
-   * @returns A promise resolving to the verification result.
-   */
-  verify(payload: SiwxVerifyPayload): Promise<SiwxVerifyResult>;
 }

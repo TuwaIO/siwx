@@ -20,7 +20,7 @@ Message `domain`. Defaults to `window.location.host` (empty string outside the b
 
 > `optional` **expirationSeconds?**: `number`
 
-Defined in: [siwx-react/src/satelliteHelpers.ts:52](https://github.com/TuwaIO/siwx/blob/main/packages/siwx-react/src/satelliteHelpers.ts#L52)
+Defined in: [siwx-react/src/satelliteHelpers.ts:55](https://github.com/TuwaIO/siwx/blob/main/packages/siwx-react/src/satelliteHelpers.ts#L55)
 
 Lifetime of the message, in seconds from now, used when `expirationTime` is omitted.
 
@@ -36,7 +36,7 @@ Lifetime of the message, in seconds from now, used when `expirationTime` is omit
 
 > `optional` **expirationTime?**: `string`
 
-Defined in: [siwx-react/src/satelliteHelpers.ts:47](https://github.com/TuwaIO/siwx/blob/main/packages/siwx-react/src/satelliteHelpers.ts#L47)
+Defined in: [siwx-react/src/satelliteHelpers.ts:50](https://github.com/TuwaIO/siwx/blob/main/packages/siwx-react/src/satelliteHelpers.ts#L50)
 
 Explicit ISO 8601 `expirationTime`. Takes precedence over `expirationSeconds`.
 
@@ -46,7 +46,7 @@ Explicit ISO 8601 `expirationTime`. Takes precedence over `expirationSeconds`.
 
 > `optional` **notBefore?**: `string`
 
-Defined in: [siwx-react/src/satelliteHelpers.ts:54](https://github.com/TuwaIO/siwx/blob/main/packages/siwx-react/src/satelliteHelpers.ts#L54)
+Defined in: [siwx-react/src/satelliteHelpers.ts:57](https://github.com/TuwaIO/siwx/blob/main/packages/siwx-react/src/satelliteHelpers.ts#L57)
 
 ISO 8601 `notBefore`.
 
@@ -56,7 +56,7 @@ ISO 8601 `notBefore`.
 
 > `optional` **requestId?**: `string`
 
-Defined in: [siwx-react/src/satelliteHelpers.ts:56](https://github.com/TuwaIO/siwx/blob/main/packages/siwx-react/src/satelliteHelpers.ts#L56)
+Defined in: [siwx-react/src/satelliteHelpers.ts:59](https://github.com/TuwaIO/siwx/blob/main/packages/siwx-react/src/satelliteHelpers.ts#L59)
 
 Message `requestId`.
 
@@ -66,7 +66,7 @@ Message `requestId`.
 
 > `optional` **resources?**: `string`[]
 
-Defined in: [siwx-react/src/satelliteHelpers.ts:58](https://github.com/TuwaIO/siwx/blob/main/packages/siwx-react/src/satelliteHelpers.ts#L58)
+Defined in: [siwx-react/src/satelliteHelpers.ts:61](https://github.com/TuwaIO/siwx/blob/main/packages/siwx-react/src/satelliteHelpers.ts#L61)
 
 Message `resources`.
 
@@ -76,9 +76,10 @@ Message `resources`.
 
 > `optional` **statement?**: `string`
 
-Defined in: [siwx-react/src/satelliteHelpers.ts:45](https://github.com/TuwaIO/siwx/blob/main/packages/siwx-react/src/satelliteHelpers.ts#L45)
+Defined in: [siwx-react/src/satelliteHelpers.ts:48](https://github.com/TuwaIO/siwx/blob/main/packages/siwx-react/src/satelliteHelpers.ts#L48)
 
-Human-readable statement shown in the wallet.
+Human-readable statement shown in the wallet, ASCII only. A Solana message has one of the package where you give
+none (see `buildMessage` of `@tuwaio/siwx-core`).
 
 ***
 
@@ -88,4 +89,4 @@ Human-readable statement shown in the wallet.
 
 Defined in: [siwx-react/src/satelliteHelpers.ts:43](https://github.com/TuwaIO/siwx/blob/main/packages/siwx-react/src/satelliteHelpers.ts#L43)
 
-Message `uri`. Defaults to `window.location.href` (empty string outside the browser).
+Message `uri`. Defaults to `window.location.origin`, the site without the open page (empty string outside the browser).
