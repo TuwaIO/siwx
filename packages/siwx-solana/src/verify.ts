@@ -34,6 +34,21 @@ function base58ToBytes(base58: string): Uint8Array {
     num = num * 58n + value;
   }
 
+  let leadingZeros = 0;
+  for (const char of base58) {
+    if (char === '1') {
+      leadingZeros++;
+    } else {
+      break;
+    }
+  }
+
+  // An all-'1' string encodes strictly `leadingZeros` zero bytes; converting `0n` to hex
+  // would otherwise emit an extra 0x00 byte (e.g. 33 bytes for 32 '1's).
+  if (num === 0n) {
+    return new Uint8Array(leadingZeros);
+  }
+
   let hex = num.toString(16);
   if (hex.length % 2 !== 0) {
     hex = '0' + hex;
@@ -44,19 +59,17 @@ function base58ToBytes(base58: string): Uint8Array {
     rawBytes.push(parseInt(hex.slice(i, i + 2), 16));
   }
 
-  let leadingZeros = 0;
-  for (const char of base58) {
-    if (char === '1') {
-      leadingZeros++;
-    } else {
-      break;
-    }
-  }
-
   const result = new Uint8Array(leadingZeros + rawBytes.length);
   result.set(rawBytes, leadingZeros);
   return result;
 }
+
+/**
+ * The longest base58 text of the 64 bytes of an ed25519 signature. A longer one is refused before it is decoded:
+ * {@link base58ToBytes} takes time by the square of the length, and a server is sent whatever text a caller chose.
+ * @internal
+ */
+const MAX_BASE58_SIGNATURE_LENGTH = 88;
 
 /**
  * The 16-byte signing domain that starts every Solana off-chain message: `0xff` followed by `solana offchain`.
@@ -139,7 +152,13 @@ function normalizeSolanaPayload(payload: SolanaVerifyPayload): {
       messageString = offchainMessage.content;
       offchainSignatories = offchainMessage.signatories;
     } else {
-      messageString = new TextDecoder().decode(rawMessage);
+      // Use fatal UTF-8 decoding so malformed byte sequences fail verification instead of
+      // being silently replaced with U+FFFD before CAIP-122 parsing.
+      try {
+        messageString = new TextDecoder('utf-8', { fatal: true }).decode(rawMessage);
+      } catch {
+        throw new SiwxVerificationError('Signed message bytes are not valid UTF-8.');
+      }
     }
   } else {
     messageString = rawMessage;
@@ -150,6 +169,11 @@ function normalizeSolanaPayload(payload: SolanaVerifyPayload): {
   if (rawSignature instanceof Uint8Array) {
     signatureBytes = rawSignature;
   } else {
+    if (rawSignature.length > MAX_BASE58_SIGNATURE_LENGTH) {
+      throw new SiwxVerificationError(
+        `Invalid Solana signature length: ${rawSignature.length} characters of base58 (64 bytes take ${MAX_BASE58_SIGNATURE_LENGTH} at most)`,
+      );
+    }
     signatureBytes = base58ToBytes(rawSignature);
   }
 
@@ -183,7 +207,7 @@ async function verifyBytes(publicKey: CryptoKey, signature: Uint8Array, data: Ui
  * of the message. Signed message bytes that are a version 1 envelope are decoded, and their only required signatory
  * must be the address of the message; other off-chain message versions are rejected.
  *
- * Requires a runtime with Ed25519 support in Web Crypto (current browsers, Node.js 20+, edge runtimes).
+ * Requires a runtime with Ed25519 support in Web Crypto (current browsers, Node.js 22+, edge runtimes).
  *
  * @param payload - `{ message, signature }` (base58 string or bytes), or a Wallet Standard `solana:signIn` output.
  * @param options - `skipExpiration` skips the check that `expirationTime` has not passed.

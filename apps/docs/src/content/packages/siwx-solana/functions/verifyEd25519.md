@@ -2,7 +2,7 @@
 
 > **verifyEd25519**(`payload`, `options?`): `Promise`\<[`SiwxVerifyResult`](/packages/siwx-core/interfaces/SiwxVerifyResult.md)\>
 
-Defined in: [verify.ts:199](https://github.com/TuwaIO/siwx/blob/main/packages/siwx-solana/src/verify.ts#L199)
+Defined in: [verify.ts:223](https://github.com/TuwaIO/siwx/blob/main/packages/siwx-solana/src/verify.ts#L223)
 
 Verifies a `solana` CAIP-122 message signed with ed25519.
 
@@ -17,7 +17,7 @@ and sign). With a string message both are tried, since the envelope is fully det
 of the message. Signed message bytes that are a version 1 envelope are decoded, and their only required signatory
 must be the address of the message; other off-chain message versions are rejected.
 
-Requires a runtime with Ed25519 support in Web Crypto (current browsers, Node.js 20+, edge runtimes).
+Requires a runtime with Ed25519 support in Web Crypto (current browsers, Node.js 22+, edge runtimes).
 
 ## Parameters
 

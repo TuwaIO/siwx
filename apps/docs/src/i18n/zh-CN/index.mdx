@@ -12,12 +12,12 @@
 
 TUWA 按阶段构建，每个阶段都建立在之前的阶段之上，SIWX 位于最底层：
 
-| 阶段                       | 项目                                                                                                                  | 作用                        |
-| -------------------------- | --------------------------------------------------------------------------------------------------------------------- | --------------------------- |
-| **1 — 核心认证与底层原语** | **SIWX**、[Orbit Utils](https://orbit.docs.tuwa.io/)                                                                  | CAIP-122 身份认证与多链原语 |
-| **2 — 状态机与连接层**     | [Satellite Connect](https://satellite.docs.tuwa.io/)、[Pulsar](https://pulsar.docs.tuwa.io/)                          | 钱包连接状态机与交易追踪    |
-| **3 — 服务端与状态同步**   | [Quasar Cloud](https://docs.tuwa.io/quasar) 或自部署的 [Quasar Community](https://github.com/TuwaIO/quasar-community) | 交易索引与跨设备同步        |
-| **4 — 用户界面组件**       | [Nova UI Kit](https://stories.tuwa.io/)                                                                               | React 设计系统与组件        |
+| 阶段                       | 项目                                                                                                                       | 作用                        |
+| -------------------------- | -------------------------------------------------------------------------------------------------------------------------- | --------------------------- |
+| **1 — 核心认证与底层原语** | **SIWX**、[Orbit Utils](https://orbit.docs.tuwa.io/)                                                                       | CAIP-122 身份认证与多链原语 |
+| **2 — 状态机与连接层**     | [Satellite Connect](https://satellite.docs.tuwa.io/)、[Pulsar](https://pulsar.docs.tuwa.io/)                               | 钱包连接状态机与交易追踪    |
+| **3 — 服务端与状态同步**   | [TUWA Quasar Cloud](https://docs.tuwa.io/quasar) 或自部署的 [Quasar Community](https://github.com/TuwaIO/quasar-community) | 交易索引与跨设备同步        |
+| **4 — 用户界面组件**       | [Nova UI Kit](https://stories.tuwa.io/)                                                                                    | React 设计系统与组件        |
 
 除 Orbit Utils（来自 `@tuwaio/orbit-core` 的链与账户标识符，以及来自 `@tuwaio/orbit-solana` 的 Solana 消息签名器）外，SIWX 不依赖 TUWA 中的任何其他项目。更高层的项目会使用它（例如 Satellite Connect 与 TUWA SDK），反之则不会。您也可以在任何应用中单独使用 SIWX。
 
@@ -50,14 +50,14 @@ Browser (@tuwaio/siwx-react)            Wallet            Your backend (@tuwaio/
 钱包签署的消息：
 
 ```text
-app.tuwa.io wants you to sign in with your blockchain account:
-eip155:1:0xAb5801a7D398351b8bE11C439e05C5B3259aeC9B
+app.tuwa.io wants you to sign in with your Ethereum account:
+0xAb5801a7D398351b8bE11C439e05C5B3259aeC9B
 
 Sign in to TUWA.
 
 URI: https://app.tuwa.io
 Version: 1
-Chain ID: eip155:1
+Chain ID: 1
 Nonce: 3f9c1e2a7b4d8f6051c2e9a0d7b3f418
 Issued At: 2026-09-26T10:00:00.000Z
 Expiration Time: 2026-09-26T10:10:00.000Z
@@ -67,13 +67,13 @@ Expiration Time: 2026-09-26T10:10:00.000Z
 
 ## 🧩 软件包 [#-packages]
 
-| 软件包                                         | 层级 | 提供的功能                                                                                   | 对等依赖                                                                                                                      |
-| ---------------------------------------------- | ---- | -------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------- |
-| [`@tuwaio/siwx-core`](/packages/siwx-core)     | L1   | CAIP-122 消息的构建、解析与校验；验证策略、会话匹配、Nonce、错误与类型                       | `@tuwaio/orbit-core` ≥ 0.6.1                                                                                                  |
-| [`@tuwaio/siwx-evm`](/packages/siwx-evm)       | L2   | EVM 签名器，EIP-191 (EOA)、EIP-1271 与 ERC-6492（智能合约钱包）签名验证                      | `@tuwaio/siwx-core`, `@tuwaio/orbit-core`, `viem` ≥ 2.18.6, `@wagmi/core` ≥ 3                                                 |
-| [`@tuwaio/siwx-solana`](/packages/siwx-solana) | L2   | Solana 签名器，基于 Web Crypto 的 ed25519 签名验证                                           | `@tuwaio/siwx-core`, `@tuwaio/orbit-core`, `@tuwaio/orbit-solana` ≥ 0.7.1, `@solana/kit` ≥ 6, `@wallet-standard/base` ≥ 1.1.0 |
-| [`@tuwaio/siwx-react`](/packages/siwx-react)   | L2   | `useSiwx` 与 `useSiwxSession` Hook、可持久化的 zustand 会话存储、Satellite Connect 辅助函数  | `@tuwaio/siwx-core`, `@tuwaio/orbit-core`, `react` ≥ 18, `zustand` ≥ 5, `immer` ≥ 10                                          |
-| [`@tuwaio/siwx-server`](/packages/siwx-server) | L2   | 服务端验证、Nonce 与会话存储、Cookie、Next.js App Router 路由处理器、面向外部认证的 JWT/JWKS | `@tuwaio/siwx-core`, `@tuwaio/orbit-core`；可选：`@tuwaio/siwx-evm` ≥ 0.5, `@tuwaio/siwx-solana`, `viem` ≥ 2                  |
+| 软件包                                         | 层级 | 提供的功能                                                                                   | 对等依赖                                                                                                                              |
+| ---------------------------------------------- | ---- | -------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------- |
+| [`@tuwaio/siwx-core`](/packages/siwx-core)     | L1   | CAIP-122 消息的构建、解析与校验；验证策略、会话匹配、Nonce、错误与类型                       | `@tuwaio/orbit-core` ≥ 0.6.1                                                                                                          |
+| [`@tuwaio/siwx-evm`](/packages/siwx-evm)       | L2   | EVM 签名器，EIP-191 (EOA)、EIP-1271 与 ERC-6492（智能合约钱包）签名验证                      | `@tuwaio/siwx-core`, `@tuwaio/orbit-core`, `viem` 2.x ≥ 2.38, `@wagmi/core` 3.x                                                       |
+| [`@tuwaio/siwx-solana`](/packages/siwx-solana) | L2   | Solana 签名器，基于 Web Crypto 的 ed25519 签名验证                                           | `@tuwaio/siwx-core`, `@tuwaio/orbit-core`, `@tuwaio/orbit-solana` ≥ 0.7.1, `@solana/kit` 6.x–8.x, `@wallet-standard/base` 1.x ≥ 1.1.0 |
+| [`@tuwaio/siwx-react`](/packages/siwx-react)   | L2   | `useSiwx` 与 `useSiwxSession` Hook、可持久化的 zustand 会话存储、Satellite Connect 辅助函数  | `@tuwaio/siwx-core`, `@tuwaio/orbit-core`, `react` ≥ 18, `zustand` 5.x, `immer` 10.x 或 11.x                                          |
+| [`@tuwaio/siwx-server`](/packages/siwx-server) | L2   | 服务端验证、Nonce 与会话存储、Cookie、Next.js App Router 路由处理器、面向外部认证的 JWT/JWKS | `@tuwaio/siwx-core`, `@tuwaio/orbit-core`；可选：`@tuwaio/siwx-evm` ≥ 0.5, `@tuwaio/siwx-solana`, `viem` ≥ 2.38                       |
 
 每个包页面先展示该包的 README，然后是根据 TypeScript 源码生成的全部导出的参考文档。
 

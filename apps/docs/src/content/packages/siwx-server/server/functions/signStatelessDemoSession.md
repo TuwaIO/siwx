@@ -26,8 +26,8 @@ Server-only signing secret of at least 32 characters.
 
 `number` = `1800`
 
-Token lifetime in seconds, used only when the session has no `expirationTime`; otherwise the
-token expires with the message.
+Maximum token lifetime in seconds. When `session.expirationTime` is set, the token expires at
+the earlier of `session.expirationTime` and `now + ttlSeconds`.
 
 ## Returns
 

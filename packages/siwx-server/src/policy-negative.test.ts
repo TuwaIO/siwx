@@ -139,6 +139,7 @@ describe('SIWX Policy Negative Tests & Security Invariants', () => {
         sessionStore,
         nonceStore,
         policy: {
+          expectedDomain: 'tuwa.io',
           allowedChainIds: ['eip155:1', 'eip155:8453'],
         },
       });
@@ -172,6 +173,7 @@ describe('SIWX Policy Negative Tests & Security Invariants', () => {
         sessionStore,
         nonceStore,
         policy: {
+          expectedDomain: 'tuwa.io',
           requireExpirationTime: true,
         },
       });
@@ -206,6 +208,7 @@ describe('SIWX Policy Negative Tests & Security Invariants', () => {
         sessionStore,
         nonceStore,
         policy: {
+          expectedDomain: 'tuwa.io',
           maxIssuedAtAgeSeconds: 120, // 2 minutes max age
           clockSkewSeconds: 0,
         },
@@ -241,6 +244,7 @@ describe('SIWX Policy Negative Tests & Security Invariants', () => {
       const handler = createSiwxApiHandler({
         sessionStore,
         nonceStore,
+        policy: { expectedDomain: 'tuwa.io' },
       });
 
       // 70 KB payload
@@ -266,6 +270,7 @@ describe('SIWX Policy Negative Tests & Security Invariants', () => {
       const handler = createSiwxApiHandler({
         sessionStore,
         nonceStore,
+        policy: { expectedDomain: 'tuwa.io' },
       });
 
       const req = new Request('http://localhost/api/siwx/verify', {
@@ -307,6 +312,7 @@ describe('SIWX Policy Negative Tests & Security Invariants', () => {
       const handler = createSiwxApiHandler({
         sessionStore: failingSessionStore,
         nonceStore,
+        policy: { expectedDomain: 'tuwa.io' },
       });
 
       vi.spyOn(serverModule, 'verifySiwxPayload').mockResolvedValueOnce({
@@ -339,14 +345,15 @@ describe('SIWX Policy Negative Tests & Security Invariants', () => {
     it('throws fatal error on initialization if secret is missing or shorter than 32 characters', () => {
       // @ts-expect-error test missing secret
       expect(() => createStatelessDemoSiwxHandler({})).toThrow('requires a `signingSecret` of at least 32 characters');
-      expect(() => createStatelessDemoSiwxHandler({ signingSecret: 'too-short' })).toThrow(
-        'requires a `signingSecret` of at least 32 characters',
-      );
+      expect(() =>
+        createStatelessDemoSiwxHandler({ signingSecret: 'too-short', policy: { expectedDomain: 'tuwa.io' } }),
+      ).toThrow('requires a `signingSecret` of at least 32 characters');
     });
 
     it('rejects forged or modified signed demo session tokens', async () => {
       const handler = createStatelessDemoSiwxHandler({
         signingSecret: TEST_SECRET,
+        policy: { expectedDomain: 'tuwa.io' },
       });
 
       const validToken = await signStatelessDemoSession(
@@ -393,6 +400,7 @@ describe('SIWX Policy Negative Tests & Security Invariants', () => {
       const OTHER_SECRET = '9999999999abcdef0123456789abcdef';
       const handler = createStatelessDemoSiwxHandler({
         signingSecret: TEST_SECRET,
+        policy: { expectedDomain: 'tuwa.io' },
       });
 
       const tokenSignedWithOther = await signStatelessDemoSession(
@@ -421,7 +429,7 @@ describe('SIWX Policy Negative Tests & Security Invariants', () => {
     it('rejects expired demo tokens', async () => {
       const handler = createStatelessDemoSiwxHandler({
         signingSecret: TEST_SECRET,
-        policy: { clockSkewSeconds: 0 },
+        policy: { expectedDomain: 'tuwa.io', clockSkewSeconds: 0 },
       });
 
       // Token that expired 5 minutes ago
@@ -450,11 +458,12 @@ describe('SIWX Policy Negative Tests & Security Invariants', () => {
       expect(data).toBeNull();
     });
 
-    it('enforces custom maxTransactionPayloadBytes in demo mode', async () => {
+    it('enforces custom maxBodyBytes in demo mode', async () => {
       const handler = createStatelessDemoSiwxHandler({
         signingSecret: TEST_SECRET,
+        policy: { expectedDomain: 'tuwa.io' },
         demoLimits: {
-          maxTransactionPayloadBytes: 1024, // 1 KB custom limit
+          maxBodyBytes: 1024, // 1 KB custom limit
         },
       });
 
@@ -473,6 +482,7 @@ describe('SIWX Policy Negative Tests & Security Invariants', () => {
     it('clears session cookie on logout', async () => {
       const handler = createStatelessDemoSiwxHandler({
         signingSecret: TEST_SECRET,
+        policy: { expectedDomain: 'tuwa.io' },
         cookieOptions: { name: 'demo-cookie', path: '/', sameSite: 'Strict', secure: true },
       });
 

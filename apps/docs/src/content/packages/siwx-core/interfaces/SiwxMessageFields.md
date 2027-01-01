@@ -1,6 +1,6 @@
 # SiwxMessageFields
 
-Defined in: [types.ts:33](https://github.com/TuwaIO/siwx/blob/main/packages/siwx-core/src/types.ts#L33)
+Defined in: [types.ts:35](https://github.com/TuwaIO/siwx/blob/main/packages/siwx-core/src/types.ts#L35)
 
 Fields of a CAIP-122 sign-in message. They are the input of `buildMessage` and the output of
 `parseMessage`; `validateMessage` checks their format.
@@ -11,9 +11,10 @@ Fields of a CAIP-122 sign-in message. They are the input of `buildMessage` and t
 
 > **address**: `string`
 
-Defined in: [types.ts:44](https://github.com/TuwaIO/siwx/blob/main/packages/siwx-core/src/types.ts#L44)
+Defined in: [types.ts:47](https://github.com/TuwaIO/siwx/blob/main/packages/siwx-core/src/types.ts#L47)
 
-CAIP-10 account ID of the signer: `{namespace}:{chainReference}:{address}`.
+CAIP-10 account ID of the signer: `{namespace}:{chainReference}:{address}`. An EVM address is given in its EIP-55
+form, as `getAddress` of `viem` returns it.
 
 #### Example
 
@@ -27,7 +28,7 @@ CAIP-10 account ID of the signer: `{namespace}:{chainReference}:{address}`.
 
 > **chainId**: `` `solana:${string}` `` \| `` `eip155:${string}` ``
 
-Defined in: [types.ts:68](https://github.com/TuwaIO/siwx/blob/main/packages/siwx-core/src/types.ts#L68)
+Defined in: [types.ts:72](https://github.com/TuwaIO/siwx/blob/main/packages/siwx-core/src/types.ts#L72)
 
 CAIP-2 chain ID the session is bound to.
 
@@ -43,7 +44,7 @@ CAIP-2 chain ID the session is bound to.
 
 > **domain**: `string`
 
-Defined in: [types.ts:38](https://github.com/TuwaIO/siwx/blob/main/packages/siwx-core/src/types.ts#L38)
+Defined in: [types.ts:40](https://github.com/TuwaIO/siwx/blob/main/packages/siwx-core/src/types.ts#L40)
 
 RFC 3986 authority (host and optional port) requesting the sign-in, without a scheme.
 
@@ -59,7 +60,7 @@ RFC 3986 authority (host and optional port) requesting the sign-in, without a sc
 
 > `optional` **expirationTime?**: `string`
 
-Defined in: [types.ts:86](https://github.com/TuwaIO/siwx/blob/main/packages/siwx-core/src/types.ts#L86)
+Defined in: [types.ts:90](https://github.com/TuwaIO/siwx/blob/main/packages/siwx-core/src/types.ts#L90)
 
 Optional ISO 8601 date-time after which the signed message is no longer valid.
 
@@ -69,7 +70,7 @@ Optional ISO 8601 date-time after which the signed message is no longer valid.
 
 > **issuedAt**: `string`
 
-Defined in: [types.ts:81](https://github.com/TuwaIO/siwx/blob/main/packages/siwx-core/src/types.ts#L81)
+Defined in: [types.ts:85](https://github.com/TuwaIO/siwx/blob/main/packages/siwx-core/src/types.ts#L85)
 
 ISO 8601 date-time when the message was created.
 
@@ -85,7 +86,7 @@ ISO 8601 date-time when the message was created.
 
 > **nonce**: `string`
 
-Defined in: [types.ts:75](https://github.com/TuwaIO/siwx/blob/main/packages/siwx-core/src/types.ts#L75)
+Defined in: [types.ts:79](https://github.com/TuwaIO/siwx/blob/main/packages/siwx-core/src/types.ts#L79)
 
 Random value that binds the signature to one sign-in attempt and prevents replay. `validateMessage`
 requires at least 8 alphanumeric characters; `generateNonce` returns 32 hex characters.
@@ -102,7 +103,7 @@ requires at least 8 alphanumeric characters; `generateNonce` returns 32 hex char
 
 > `optional` **notBefore?**: `string`
 
-Defined in: [types.ts:92](https://github.com/TuwaIO/siwx/blob/main/packages/siwx-core/src/types.ts#L92)
+Defined in: [types.ts:96](https://github.com/TuwaIO/siwx/blob/main/packages/siwx-core/src/types.ts#L96)
 
 Optional ISO 8601 date-time before which the signed message is not yet valid. `validateMessage` rejects the
 message until then.
@@ -113,9 +114,10 @@ message until then.
 
 > `optional` **requestId?**: `string`
 
-Defined in: [types.ts:97](https://github.com/TuwaIO/siwx/blob/main/packages/siwx-core/src/types.ts#L97)
+Defined in: [types.ts:102](https://github.com/TuwaIO/siwx/blob/main/packages/siwx-core/src/types.ts#L102)
 
-Optional system-specific identifier of the request.
+Optional system-specific identifier of the request. Other characters than those of a part of a URI path are
+percent-encoded.
 
 ***
 
@@ -123,9 +125,10 @@ Optional system-specific identifier of the request.
 
 > `optional` **resources?**: `string`[]
 
-Defined in: [types.ts:102](https://github.com/TuwaIO/siwx/blob/main/packages/siwx-core/src/types.ts#L102)
+Defined in: [types.ts:108](https://github.com/TuwaIO/siwx/blob/main/packages/siwx-core/src/types.ts#L108)
 
-Optional list of URIs the user wishes to have resolved as part of the sign-in.
+Optional list of URIs the user wishes to have resolved as part of the sign-in. In the text of a Solana message the
+chain stands before them.
 
 ***
 
@@ -133,10 +136,11 @@ Optional list of URIs the user wishes to have resolved as part of the sign-in.
 
 > `optional` **statement?**: `string`
 
-Defined in: [types.ts:50](https://github.com/TuwaIO/siwx/blob/main/packages/siwx-core/src/types.ts#L50)
+Defined in: [types.ts:54](https://github.com/TuwaIO/siwx/blob/main/packages/siwx-core/src/types.ts#L54)
 
-Optional human-readable statement shown to the user. Must be a single line: `validateMessage`
-rejects statements that contain `\n`.
+Optional human-readable statement shown to the user, on a single line. ASCII only: letters, digits, spaces and
+`-._~:/?#[]@!$&'()*+,;=`. The message of a Solana account always has one, because some wallets show no request
+without it: where the field is empty, `buildMessage` writes `Sign in to prove that you own this account.`
 
 ***
 
@@ -144,7 +148,7 @@ rejects statements that contain `\n`.
 
 > **uri**: `string`
 
-Defined in: [types.ts:57](https://github.com/TuwaIO/siwx/blob/main/packages/siwx-core/src/types.ts#L57)
+Defined in: [types.ts:61](https://github.com/TuwaIO/siwx/blob/main/packages/siwx-core/src/types.ts#L61)
 
 RFC 3986 URI of the resource that is the subject of the sign-in. `validateMessage` requires an
 `http://` or `https://` URI.
@@ -161,6 +165,6 @@ RFC 3986 URI of the resource that is the subject of the sign-in. `validateMessag
 
 > **version**: `"1"`
 
-Defined in: [types.ts:62](https://github.com/TuwaIO/siwx/blob/main/packages/siwx-core/src/types.ts#L62)
+Defined in: [types.ts:66](https://github.com/TuwaIO/siwx/blob/main/packages/siwx-core/src/types.ts#L66)
 
 Version of the CAIP-122 message format. Always `"1"`.

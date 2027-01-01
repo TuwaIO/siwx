@@ -20,10 +20,13 @@
 
 ```bash
 pnpm add @tuwaio/siwx-react @tuwaio/siwx-core @tuwaio/orbit-core react zustand immer
+
+# The signer of EVM wallets, which the example below uses
+pnpm add @tuwaio/siwx-evm @wagmi/core viem
 ```
 
 > [!IMPORTANT]
-> `@tuwaio/siwx-core`, `react` (>=18), `zustand` (>=5) and `immer` (>=10) are peer dependencies and must be installed alongside `@tuwaio/siwx-react`. Add `@tuwaio/siwx-evm` and/or `@tuwaio/siwx-solana` for the wallet signers.
+> `@tuwaio/siwx-core` (^1.0.0), `@tuwaio/orbit-core` (^1.0.0), `react` (>=18), `zustand` (5.x) and `immer` (10.x or 11.x) are peer dependencies and must be installed alongside `@tuwaio/siwx-react`. Add `@tuwaio/siwx-evm` and/or `@tuwaio/siwx-solana` for the wallet signers.
 
 ---
 
@@ -140,7 +143,7 @@ export function SatelliteSignIn({ connection }: { connection: MinimalSatelliteCo
 }
 ```
 
-`getSatelliteSiwxFields` treats the connection as EVM when its address starts with `0x` or `eip155:`, its chain ID is a number or starts with `eip155:`, or it has a `connector`, and as Solana otherwise. A Solana cluster (`devnet` in a Satellite Connect connection) gets its genesis-hash chain ID, `solana:EtWTRABZaYq6iMfeYKouRu166VU2xqa1`; `isSessionMatchingConnection` still matches sessions signed for `solana:devnet`. `domain` and `uri` default to `window.location.host` and `window.location.href`.
+`getSatelliteSiwxFields` treats the connection as EVM when its address starts with `0x` or `eip155:`, its chain ID is a number or starts with `eip155:`, or it has a `connector`, and as Solana otherwise. A Solana cluster (`devnet` in a Satellite Connect connection) gets its genesis-hash chain ID, `solana:EtWTRABZaYq6iMfeYKouRu166VU2xqa1`; `isSessionMatchingConnection` still matches sessions signed for `solana:devnet`. `domain` and `uri` default to `window.location.host` and `window.location.origin`: the message is of the site, whatever page of it is open.
 
 ---
 
@@ -148,20 +151,21 @@ export function SatelliteSignIn({ connection }: { connection: MinimalSatelliteCo
 
 The store saves the verified session to `localStorage`. Clear the key (or call `useSiwxSessionStore.getState().reset()`) to reset the client state of a user:
 
-| Key                  | Written by            | Content                                                                                                                      |
-| -------------------- | --------------------- | ---------------------------------------------------------------------------------------------------------------------------- |
-| `siwx-react:session` | `useSiwxSessionStore` | `{ state: { session }, version }`: `address`, `chainId`, `domain`, `issuedAt` and `expirationTime` of the session, or `null` |
+| Key                  | Written by            | Content                                                                                                                                             |
+| -------------------- | --------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `siwx-react:session` | `useSiwxSessionStore` | `{ state: { session }, version }`: `address`, `chainId`, `domain`, `issuedAt` and `expirationTime` of the session. No key while nobody is signed in |
 
-- Only an `authenticated` session is saved; `reset` and a failed or new sign-in write `null`.
+- Only an `authenticated` session is saved, and `reset` removes it. While a wallet is asked for another sign-in, and when it says no, the saved session stays, because the server still has it. It goes once the signature is sent for verification.
 - The saved session is restored when `useSiwx` or `useSiwxSession` first mounts, after hydration, so server rendering and the first client render are always `idle`. It is not restored once its `expirationTime` has passed. Outside React, call `useSiwxSessionStore.persist.rehydrate()`.
-- Nothing is saved until the session has been restored, and nothing is read or written during server rendering or when `localStorage` is unavailable.
+- Until the saved session has been restored, only a finished sign-in and `reset` change the storage. Nothing is read or written during server rendering or when `localStorage` is unavailable.
+- In a browser whose storage is full, signing in and out works as usual, and the session lasts until the page is reloaded. The session saved before is removed.
 - The session cookie itself is set by your backend as an `HttpOnly` cookie that scripts cannot read.
 
 ---
 
 ## 📚 API Reference
 
-Every export, with signatures and types generated from the source, is documented at **[siwx.docs.tuwa.io/packages/siwx-react](https://siwx.docs.tuwa.io/packages/siwx-react)**.
+Every public export, with signatures and types generated from the source, is documented at **[siwx.docs.tuwa.io/packages/siwx-react](https://siwx.docs.tuwa.io/packages/siwx-react)**. An export that is not listed there is internal to the TUWA packages and can change in a minor version.
 
 ## 📄 License
 
@@ -182,11 +186,11 @@ Licensed under the **Apache-2.0 License**. See the [LICENSE](https://github.com/
 ## Type Aliases
 
 - [ParsedSiwxMessage](/packages/siwx-react/type-aliases/ParsedSiwxMessage.md)
-- [SiwxSessionStore](/packages/siwx-react/type-aliases/SiwxSessionStore.md)
 - [SiwxStatus](/packages/siwx-react/type-aliases/SiwxStatus.md)
 
 ## Variables
 
+- [SIGN\_IN\_INTERRUPTED](/packages/siwx-react/variables/SIGN_IN_INTERRUPTED.md)
 - [useSiwxSessionStore](/packages/siwx-react/variables/useSiwxSessionStore.md)
 
 ## Functions

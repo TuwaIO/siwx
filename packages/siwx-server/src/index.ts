@@ -4,6 +4,7 @@
  * @module server
  */
 
+export { isCrossSiteRequest } from './crossSite';
 export { signSiwxJwt, siwxJwtSubject, verifySiwxJwt } from './jwt';
 export { createSiwxJwks, generateSiwxJwtKey, importSiwxJwtKey, siwxJwkThumbprint } from './jwtKeys';
 export {
@@ -23,6 +24,7 @@ export {
 } from './server';
 export type {
   CookieOptions,
+  CrossSiteRequestOptions,
   GetSiwxServerSessionOptions,
   ServerVerifyOptions,
   ServerVerifyResult,

@@ -2,13 +2,13 @@
 
 > **verifyEip191**(`message`, `signature`, `options?`): `Promise`\<[`EvmVerifyResult`](/packages/siwx-evm/interfaces/EvmVerifyResult.md)\>
 
-Defined in: [siwx-evm/src/verify.ts:77](https://github.com/TuwaIO/siwx/blob/main/packages/siwx-evm/src/verify.ts#L77)
+Defined in: [siwx-evm/src/verify.ts:85](https://github.com/TuwaIO/siwx/blob/main/packages/siwx-evm/src/verify.ts#L85)
 
 Verifies an `eip155` CAIP-122 message signed with EIP-191 (`personal_sign`) by an EOA wallet.
 
 Parses the message, requires an `eip155` chain, runs `validateMessage` from `@tuwaio/siwx-core` (format,
-expiration, `notBefore` and an `issuedAt` in the future; no policy), recovers the signer from the signature and
-compares it with the message `address` case-insensitively.
+expiration, `notBefore` and an `issuedAt` in the future; no policy), requires the `address` in its EIP-55 form, as
+EIP-4361 does, recovers the signer from the signature and compares the two.
 Runs locally, without RPC calls. Nonce, domain and policy checks are the caller's job (see `@tuwaio/siwx-server`).
 
 ## Parameters

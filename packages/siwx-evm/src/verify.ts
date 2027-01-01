@@ -12,14 +12,16 @@ import {
   validateMessage,
 } from '@tuwaio/siwx-core';
 import type { Address, Hex } from 'viem';
-import { hashMessage, isErc6492Signature, recoverAddress } from 'viem';
+import { getAddress, hashMessage, isErc6492Signature, recoverAddress } from 'viem';
 import { verifyMessage } from 'viem/actions';
 
 import type { EvmPublicClientSource, EvmVerifyClient, EvmVerifyOptions, EvmVerifyResult } from './types';
 
 /**
- * Extracts the plain EVM address from a CAIP-10 formatted string.
+ * Extracts the plain EVM address from a CAIP-10 formatted string. EIP-4361 writes it in its EIP-55 form, for the account
+ * of a key and of a contract alike.
  * @example "eip155:1:0xAb5801..." → "0xAb5801..."
+ * @throws {SiwxVerificationError} If it is no EVM account, or its letters are not those of EIP-55.
  * @internal
  */
 function extractEvmAddress(caip10Address: string): Address {
@@ -27,19 +29,25 @@ function extractEvmAddress(caip10Address: string): Address {
   if (account?.namespace !== 'eip155') {
     throw new SiwxVerificationError(`Expected eip155 CAIP-10 address format. Got: "${caip10Address}"`);
   }
-  return account.address as Address;
+  const address = getAddress(account.address);
+  if (address !== account.address) {
+    throw new SiwxVerificationError(`address must be in its EIP-55 form, ${address}. Got: "${account.address}"`);
+  }
+  return address;
 }
 
 /**
- * Returns the client that checks a contract wallet on the chain of a message: the result of a client function for the
- * chain number, or a single client when its chain is that chain (or it has no chain).
+ * Returns the client that checks a contract wallet on the chain of a message: the client returned by a client function
+ * or a single client, only when its configured `chain.id` explicitly matches the message's EVM chain ID.
  * @internal
  */
 async function clientForChain(source: EvmPublicClientSource, chainId: string): Promise<EvmVerifyClient | undefined> {
   const chain = toEvmChainId(chainId);
   if (chain === undefined) return undefined;
-  if (typeof source === 'function') return source(chain);
-  return source.chain === undefined || source.chain.id === chain ? source : undefined;
+  const client = typeof source === 'function' ? await source(chain) : source;
+  // Require an explicit chain binding matching the message chainId so a chainless or mismatched client cannot
+  // verify EIP-1271 / ERC-6492 signatures across chains.
+  return client?.chain?.id === chain ? client : undefined;
 }
 
 /**
@@ -58,8 +66,8 @@ function assertEip155Chain(chainId: string): void {
  * Verifies an `eip155` CAIP-122 message signed with EIP-191 (`personal_sign`) by an EOA wallet.
  *
  * Parses the message, requires an `eip155` chain, runs `validateMessage` from `@tuwaio/siwx-core` (format,
- * expiration, `notBefore` and an `issuedAt` in the future; no policy), recovers the signer from the signature and
- * compares it with the message `address` case-insensitively.
+ * expiration, `notBefore` and an `issuedAt` in the future; no policy), requires the `address` in its EIP-55 form, as
+ * EIP-4361 does, recovers the signer from the signature and compares the two.
  * Runs locally, without RPC calls. Nonce, domain and policy checks are the caller's job (see `@tuwaio/siwx-server`).
  *
  * @param message - The exact CAIP-122 message string that was signed.

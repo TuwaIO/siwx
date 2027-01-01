@@ -1,6 +1,6 @@
 # @tuwaio/siwx-server
 
-`@tuwaio/siwx-server` is the server Layer 2 (L2) package of **SIWX** (Sign-In With X), the authentication project of TUWA Stage 1 ("Core Auth & Primitives", next to Orbit Utils). Built on **`@tuwaio/siwx-core`** and the Web platform APIs (`Request`, `Response`, Web Crypto), it verifies signed CAIP-122 messages for EVM and Solana on your backend, issues single-use nonces and sessions through pluggable stores, formats the session cookie, and can hand the sign-in to external auth providers as a JWT with a JWKS. It runs on Node.js 20+ and does not depend on a web framework, a database or a hosted service.
+`@tuwaio/siwx-server` is the server Layer 2 (L2) package of **SIWX** (Sign-In With X), the authentication project of TUWA Stage 1 ("Core Auth & Primitives", next to Orbit Utils). Built on **`@tuwaio/siwx-core`** and the Web platform APIs (`Request`, `Response`, Web Crypto), it verifies signed CAIP-122 messages for EVM and Solana on your backend, issues single-use nonces and sessions through pluggable stores, formats the session cookie, and can hand the sign-in to external auth providers as a JWT with a JWKS. It runs on Node.js 22+ and does not depend on a web framework, a database or a hosted service.
 
 It has two entry points:
 
@@ -31,7 +31,7 @@ pnpm add @tuwaio/siwx-solana @tuwaio/orbit-solana @solana/kit @wallet-standard/b
 ```
 
 > [!IMPORTANT]
-> `@tuwaio/siwx-core` is a required peer dependency. `@tuwaio/siwx-evm`, `@tuwaio/siwx-solana` and `viem` are optional peer dependencies: `verifySiwxPayload` imports the chain package dynamically, depending on the chain of the message, so install the ones you accept together with their own peer dependencies. A message for a chain whose package is missing fails verification. `viem` provides the `PublicClient` type of the smart contract wallet option.
+> `@tuwaio/siwx-core` and `@tuwaio/orbit-core` (^1.0.0) are required peer dependencies. `@tuwaio/siwx-evm` and `@tuwaio/siwx-solana` are optional ones: `verifySiwxPayload` imports the chain package dynamically, depending on the chain of the message, so install the ones you accept together with their own peer dependencies. A message for a chain whose package is missing fails verification. `viem`, a peer of `@tuwaio/siwx-evm`, makes the client of the smart contract wallet option.
 
 ---
 
@@ -115,7 +115,7 @@ export const { GET, POST, DELETE } = createSiwxApiHandler({
     requireExpirationTime: true,
     maxIssuedAtAgeSeconds: 300,
   },
-  ttlSeconds: 7 * 24 * 60 * 60, // session and cookie lifetime (default)
+  ttlSeconds: 7 * 24 * 60 * 60, // longest session (default); it ends with the message's expirationTime when that is sooner
 });
 ```
 
@@ -129,7 +129,7 @@ The handler picks the action from the last path segment:
 | `/api/siwx/session` | `DELETE`     | Revokes the session and clears the cookie                                                                                         |
 | `/api/siwx/logout`  | `POST`       | Same as `DELETE /api/siwx/session`                                                                                                |
 
-`POST /verify` responds with 400 for a malformed body, 401 when verification or the nonce check fails, and 413 for a body over 64 KB. On the client, fetch the nonce from `/api/siwx/nonce` (the `getNonce` option of `useSiwx` in [`@tuwaio/siwx-react`](https://siwx.docs.tuwa.io/packages/siwx-react)): the handler only accepts nonces it has issued.
+`POST /verify` responds with 400 for a malformed body, 401 when verification or the nonce check fails, and 413 for a body over 64 KB. Requests that open or end a session are answered 403 when a page of another site sent them (see Security Notes below). On the client, fetch the nonce from `/api/siwx/nonce` (the `getNonce` option of `useSiwx` in [`@tuwaio/siwx-react`](https://siwx.docs.tuwa.io/packages/siwx-react)): the handler only accepts nonces it has issued.
 
 EOA wallets need nothing more on any chain. To accept smart contract wallets (Safe, Coinbase Smart Wallet / Base Account, other ERC-4337 accounts), give `verifyOptions.publicClient` a client for every chain your users sign in on. A deployed account is checked with EIP-1271 and an account that is not deployed yet with ERC-6492, always on the chain of the message:
 
@@ -151,6 +151,24 @@ export const { GET, POST, DELETE } = createSiwxApiHandler({
   nonceStore,
   policy: { expectedDomain: 'app.tuwa.io', expectedUri: 'https://app.tuwa.io' },
   verifyOptions: { publicClient: (chainId) => clients.get(chainId) },
+});
+```
+
+`policy.expectedDomain` is required: the domain of the pages that sign in, the host with its port, one or several. The handlers accept messages signed for these domains only, and throw when they are created without one.
+
+Your pages are those on the host of the request, on `policy.expectedDomain` and on the origin of `policy.expectedUri`. When a page on another host signs in or out here too, list its origin:
+
+```typescript
+// app/api/siwx/[...siwx]/route.ts of https://api.example.com
+import { createSiwxApiHandler } from '@tuwaio/siwx-server/next';
+
+import { nonceStore, sessionStore } from '@/lib/authStores';
+
+export const { GET, POST, DELETE } = createSiwxApiHandler({
+  sessionStore,
+  nonceStore,
+  policy: { expectedDomain: 'app.example.com' },
+  trustedOrigins: ['https://admin.example.com'],
 });
 ```
 
@@ -203,7 +221,7 @@ export const { GET, POST, DELETE } = createStatelessDemoSiwxHandler({
 The routes are the same as in the durable profile, without a database:
 
 - `/nonce` returns a nonce signed with `signingSecret` and valid for 300 seconds. `/verify` accepts only such nonces, and only once: used nonces are remembered in the memory of the server instance until they expire. As with the durable profile, the client must fetch the nonce (`getNonce` in `useSiwx`).
-- The session is an HMAC-SHA256 signed token in the cookie. It expires with the message `expirationTime` (or after `ttlSeconds`, 30 minutes by default). With `maxSessionLifetimeSeconds: 1800`, set `fields.expirationTime` on the client to at most 30 minutes: `useSiwx` defaults to 24 hours.
+- The session is an HMAC-SHA256 signed token in the cookie. It expires with the message `expirationTime` or after `ttlSeconds` (30 minutes by default), whichever comes first. With `maxSessionLifetimeSeconds: 1800`, set `fields.expirationTime` on the client to at most 30 minutes: `useSiwx` defaults to 24 hours.
 
 > [!WARNING]
 > With several server instances (or serverless functions), each one remembers its own used nonces, so a signed message can be replayed on another instance within the 300-second nonce lifetime. A token stays valid until it expires, even after logout, and it is signed, not encrypted. Use the demo profile only for demos and prototypes, with a short `maxSessionLifetimeSeconds`.
@@ -213,8 +231,10 @@ The routes are the same as in the durable profile, without a database:
 ```typescript
 import {
   createSessionCookie,
+  isCrossSiteRequest,
   type SiwxNonceStore,
   type SiwxSessionStore,
+  type SiwxVerificationPolicy,
   toSession,
   verifySiwxPayload,
 } from '@tuwaio/siwx-server';
@@ -222,13 +242,17 @@ import {
 declare const nonceStore: SiwxNonceStore;
 declare const sessionStore: SiwxSessionStore;
 
+const policy: SiwxVerificationPolicy = { expectedDomain: 'app.tuwa.io', requireExpirationTime: true };
+
 export async function handleVerify(request: Request): Promise<Response> {
+  // Ask this in the sign-out handler too.
+  if (isCrossSiteRequest(request, { policy })) {
+    return Response.json({ error: 'Request from another site' }, { status: 403 });
+  }
+
   const { message, signature } = (await request.json()) as { message: string; signature: string };
 
-  const result = await verifySiwxPayload(
-    { message, signature },
-    { policy: { expectedDomain: 'app.tuwa.io', requireExpirationTime: true } },
-  );
+  const result = await verifySiwxPayload({ message, signature }, { policy });
   if (!result.success || !result.data) return Response.json({ error: result.error }, { status: 401 });
 
   // Accept only nonces issued by your nonce endpoint, once.
@@ -301,10 +325,12 @@ export async function readWallet(request: Request): Promise<string | null> {
 ## 🛡️ Security Notes
 
 - **Nonce:** a signature proves ownership only if its nonce is fresh. Both handlers accept a nonce only if it was issued by `/nonce` in the last 300 seconds, and only once. The durable handler consumes it in your `SiwxNonceStore`, whose `consume` must be atomic and shared by every instance; the demo handler checks the nonce signature and remembers used nonces per instance. `verifySiwxPayload` alone checks nothing but the optional `usedNonces` set.
-- **Domain and URI:** without `policy.expectedDomain`, a message signed for another site is accepted. Always set `expectedDomain` (case-insensitive exact match) and, if possible, `expectedUri` (same origin or a sub-path).
-- **Expiry:** messages are rejected once their `expirationTime` has passed, with the same `clockSkewSeconds` tolerance as the other timing rules (60 seconds by default; set `0` for none). Set `requireExpirationTime`, `maxSessionLifetimeSeconds` and `maxIssuedAtAgeSeconds`; the last one has no default, so stale messages are accepted until you set it. Durable sessions expire through the store: `SiwxSessionStore.get` must return `null` for expired records.
-- **Chains:** `allowedChainIds` entries are full CAIP-2 IDs matched exactly, both when a message is verified and in `getSiwxServerSession`, so `eip155:1` never allows `solana:1`. A Solana cluster matches under its name and its genesis-hash ID: with `solana:EtWTRABZaYq6iMfeYKouRu166VU2xqa1` allowed, sessions signed for `solana:devnet` stay valid.
-- **Server-side checks:** `getSiwxServerSession` applies only `expectedDomain` and `allowedChainIds` of its `policy`, plus `requireExpirationTime` for durable sessions and the token expiry for demo sessions. The full policy runs when the message is verified.
+- **Domain and URI:** the handlers need `policy.expectedDomain` (case-insensitive exact match) and accept no message of another domain. `verifySiwxPayload` and `getSiwxServerSession` take a policy without it, so set it there yourself. If possible, set `expectedUri` too (same origin or a sub-path).
+- **Text of the message:** a message is accepted only as `buildMessage` of `@tuwaio/siwx-core` writes it, and that of an EVM account only as EIP-4361 allows it, with the address in its EIP-55 form. The text changed in version 1.0, so update the SIWX packages of the client and of the server together.
+- **Requests of other sites:** `SameSite` does not keep another site from sending a form to `/verify`: the browser would keep the cookie of the answer, and your visitor would be signed in with a wallet of somebody else. Both handlers therefore refuse with 403 a request to open or end a session that a page of another site sent, by the `Sec-Fetch-Site` and `Origin` headers, which no page can change. Requests with neither header (servers, scripts, native apps) are accepted. `verifySiwxPayload` sees the message only: in your own handlers ask `isCrossSiteRequest` first.
+- **Expiry:** `verifySiwxPayload` rejects a message once its `expirationTime` has passed, with the same `clockSkewSeconds` tolerance as the other timing rules (60 seconds by default; set `0` for none). Both handlers have no such tolerance: the session ends with the message, so they answer 401 to one that has expired, with `verifyOptions.skipExpiration` too. Set `requireExpirationTime`, `maxSessionLifetimeSeconds` and `maxIssuedAtAgeSeconds`; the last one has no default, so stale messages are accepted until you set it. A durable session ends at the `expiresAt` of its record (in milliseconds) or at the message `expirationTime`, whichever comes first, so with the 24 hours `useSiwx` sets by default a session lasts a day, not the 7 days of `ttlSeconds`. For longer sessions set `fields.expirationTime` on the client.
+- **Chains:** without `allowedChainIds` every chain is accepted, with an empty list none. Its entries are full CAIP-2 IDs matched exactly, both when a message is verified and in `getSiwxServerSession`, so `eip155:1` never allows `solana:1`. A Solana cluster matches under its name and its genesis-hash ID: with `solana:EtWTRABZaYq6iMfeYKouRu166VU2xqa1` allowed, sessions signed for `solana:devnet` stay valid.
+- **Server-side checks:** `getSiwxServerSession` applies only `expectedDomain` and `allowedChainIds` of its `policy`, plus the expiry of the session, and `requireExpirationTime` for durable sessions. The full policy runs when the message is verified.
 - **Cookies:** the session cookie is always `HttpOnly`, and `Secure` and `SameSite=Strict` by default. Keep `secure: true` in production.
 - **Secrets:** the demo `signingSecret` must be at least 32 characters and must never reach the browser. Changing it invalidates every demo session.
 - **JWT keys:** the private JWT key must never reach the browser. Keep tokens short-lived (the default is 10 minutes) and request a fresh one when needed instead of storing it, for example in `localStorage`. If the key leaks, generate a new one and do not list the old one in `previousKeys`: every token it signed stops verifying at once.
@@ -320,7 +346,7 @@ The package contacts no hosts of its own. With `verifyOptions.publicClient` (or 
 
 ## 📚 API Reference
 
-Every export, with signatures and types generated from the source, is documented at **[siwx.docs.tuwa.io/packages/siwx-server](https://siwx.docs.tuwa.io/packages/siwx-server)**: the `server` module for `@tuwaio/siwx-server` and the `next` module for `@tuwaio/siwx-server/next`.
+Every public export, with signatures and types generated from the source, is documented at **[siwx.docs.tuwa.io/packages/siwx-server](https://siwx.docs.tuwa.io/packages/siwx-server)**: the `server` module for `@tuwaio/siwx-server` and the `next` module for `@tuwaio/siwx-server/next`. An export that is not listed there is internal to the TUWA packages and can change in a minor version.
 
 ## 📄 License
 

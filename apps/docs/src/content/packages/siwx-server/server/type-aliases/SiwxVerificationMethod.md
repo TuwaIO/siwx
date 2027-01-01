@@ -2,7 +2,7 @@
 
 > **SiwxVerificationMethod** = `"eip191"` \| `"eip1271"` \| `"erc6492"` \| `"ed25519"`
 
-Defined in: [siwx-server/src/types.ts:51](https://github.com/TuwaIO/siwx/blob/main/packages/siwx-server/src/types.ts#L51)
+Defined in: [siwx-server/src/types.ts:72](https://github.com/TuwaIO/siwx/blob/main/packages/siwx-server/src/types.ts#L72)
 
 How a signature was verified:
 
@@ -13,3 +13,5 @@ How a signature was verified:
 
 A smart contract wallet is controlled on each chain separately: the same address can have other owners on another
 network.
+
+New members come in minor versions: keep a default branch.

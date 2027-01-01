@@ -1,6 +1,6 @@
 /**
  * @file JWT signing keys for SIWX sessions: generation, import, RFC 7638 thumbprints and the JWKS. Web Crypto API
- * only, so it runs on Node.js 20+, Edge runtimes, Bun and Deno.
+ * only, so it runs on Node.js 22+, Edge runtimes, Bun and Deno.
  */
 
 import { base64UrlToBytes, bytesToBase64Url } from './encoding';

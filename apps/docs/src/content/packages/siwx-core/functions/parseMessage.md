@@ -2,12 +2,15 @@
 
 > **parseMessage**(`message`): [`SiwxMessageFields`](/packages/siwx-core/interfaces/SiwxMessageFields.md)
 
-Defined in: [parseMessage.ts:42](https://github.com/TuwaIO/siwx/blob/main/packages/siwx-core/src/parseMessage.ts#L42)
+Defined in: [parseMessage.ts:71](https://github.com/TuwaIO/siwx/blob/main/packages/siwx-core/src/parseMessage.ts#L71)
 
-Parses a CAIP-122 message string (as produced by [buildMessage](/packages/siwx-core/functions/buildMessage.md)) back into its fields.
+Parses a CAIP-122 message string back into its fields: the account as a CAIP-10 ID and the chain as a CAIP-2 ID, a
+Solana cluster by its genesis hash.
 
-Pure function. It checks the message structure and the presence of the required fields (`URI`, `Version`,
-`Chain ID`, `Nonce`, `Issued At`) but not their format or timing; use [validateMessage](/packages/siwx-core/functions/validateMessage.md) for that.
+Pure function. It reads a message only as [buildMessage](/packages/siwx-core/functions/buildMessage.md) writes it, to the letter, and so only as its standard
+allows it: a server accepts what a wallet recognizes as a sign-in, and nothing else. The one difference it takes is
+the chain of a Solana message on the line `Chain ID`, where a wallet puts it that writes the text itself
+(`solana:signIn`). Whether a message may be accepted, by its time and your policy, is for [validateMessage](/packages/siwx-core/functions/validateMessage.md).
 
 ## Parameters
 
@@ -21,12 +24,12 @@ The raw message string that was signed.
 
 [`SiwxMessageFields`](/packages/siwx-core/interfaces/SiwxMessageFields.md)
 
-The fields found in the message. `version` and `chainId` are taken as written, without validation.
+The fields found in the message.
 
 ## Throws
 
-[SiwxParseError](/packages/siwx-core/classes/SiwxParseError.md) If the header or the blank separator lines are malformed, or a required field is
-missing.
+[SiwxParseError](/packages/siwx-core/classes/SiwxParseError.md) For any other text, the message of SIWX 0.x included: the packages of the client and of
+the server are updated together.
 
 ## Example
 

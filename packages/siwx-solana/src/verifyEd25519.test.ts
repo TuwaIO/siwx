@@ -89,17 +89,12 @@ describe('verifyEd25519()', () => {
   });
 
   it('fails when chainId namespace is not solana', async () => {
-    const keyPair = (await globalThis.crypto.subtle.generateKey('Ed25519', true, ['sign', 'verify'])) as CryptoKeyPair;
-
-    const rawPublicKey = await globalThis.crypto.subtle.exportKey('raw', keyPair.publicKey);
-    const solanaAddress = bytesToBase58(new Uint8Array(rawPublicKey));
-
     const message = buildMessage({
       domain: 'app.tuwa.io',
-      address: `eip155:1:${solanaAddress}`,
+      address: 'eip155:1:0xAb5801a7D398351b8bE11C439e05C5B3259aeC9B',
       uri: 'https://app.tuwa.io',
       version: '1',
-      chainId: 'eip155:1' as unknown as `solana:${string}`,
+      chainId: 'eip155:1',
       nonce: 'a4f3b2c1d0e5f678',
       issuedAt: '2026-08-06T08:00:00.000Z',
     });
@@ -238,6 +233,31 @@ describe('verifyEd25519()', () => {
     expect(result.error).toContain('Invalid Solana signature length');
   });
 
+  // The decoding takes time by the square of the length: the 64 KB a sign-in request may have held a server for a third of
+  // a second, before the 64 bytes were counted. The text ends with a character base58 does not have, so an answer about
+  // the length says that nothing was decoded
+  it('refuses a signature longer than 64 bytes take in base58 without decoding it', async () => {
+    const message = buildMessage({
+      domain: 'app.tuwa.io',
+      address: 'solana:5eykt4UsFv8P8NJdTREpY1vzqKqZKvdp:9WzDXwBbmkg8ZTbNMqUxvQRAyrZzDsGYdLVL9zYtAWWM',
+      uri: 'https://app.tuwa.io',
+      version: '1',
+      chainId: 'solana:5eykt4UsFv8P8NJdTREpY1vzqKqZKvdp',
+      nonce: 'a4f3b2c1d0e5f678',
+      issuedAt: '2026-08-06T08:00:00.000Z',
+    });
+    for (const length of [89, 64_000]) {
+      const result = await verifyEd25519({ message, signature: `${'z'.repeat(length - 1)}0` });
+      expect(result).toEqual({
+        success: false,
+        error: `Invalid Solana signature length: ${length} characters of base58 (64 bytes take 88 at most)`,
+      });
+    }
+    // 88 characters may be 64 bytes: they are decoded, and the character is named
+    const result = await verifyEd25519({ message, signature: `${'z'.repeat(87)}0` });
+    expect(result.error).toContain('Invalid base58 character: "0"');
+  });
+
   it('successfully verifies a Wallet Standard solana:signIn output object', async () => {
     const keyPair = (await globalThis.crypto.subtle.generateKey('Ed25519', true, ['sign', 'verify'])) as CryptoKeyPair;
 
@@ -294,6 +314,63 @@ describe('verifyEd25519()', () => {
     });
 
     expect(result.success).toBe(true);
+  });
+
+  it('decodes all-zero base58 signatures and addresses to their exact byte length without an extra zero byte', async () => {
+    const systemProgramAddress = '1'.repeat(32);
+    const message = buildMessage({
+      domain: 'app.tuwa.io',
+      address: `solana:5eykt4UsFv8P8NJdTREpY1vzqKqZKvdp:${systemProgramAddress}`,
+      uri: 'https://app.tuwa.io',
+      version: '1',
+      chainId: 'solana:5eykt4UsFv8P8NJdTREpY1vzqKqZKvdp',
+      nonce: 'a4f3b2c1d0e5f678',
+      issuedAt: '2026-08-06T08:00:00.000Z',
+    });
+
+    // 64 leading '1's in base58 represents 64 zero bytes, not 65.
+    const allZeroSigResult = await verifyEd25519({
+      message,
+      signature: '1'.repeat(64),
+    });
+
+    expect(allZeroSigResult.success).toBe(false);
+    expect(allZeroSigResult.error).not.toContain('Invalid Solana signature length');
+    expect(allZeroSigResult.error).not.toContain('DataError');
+    expect(allZeroSigResult.error).toContain('ed25519 signature verification failed');
+  });
+
+  it('rejects signed message bytes containing invalid UTF-8 sequences', async () => {
+    const keyPair = (await globalThis.crypto.subtle.generateKey('Ed25519', true, ['sign', 'verify'])) as CryptoKeyPair;
+    const rawPublicKey = await globalThis.crypto.subtle.exportKey('raw', keyPair.publicKey);
+    const solanaAddress = bytesToBase58(new Uint8Array(rawPublicKey));
+
+    const message = buildMessage({
+      domain: 'app.tuwa.io',
+      address: `solana:5eykt4UsFv8P8NJdTREpY1vzqKqZKvdp:${solanaAddress}`,
+      statement: 'Sign in X',
+      uri: 'https://app.tuwa.io',
+      version: '1',
+      chainId: 'solana:5eykt4UsFv8P8NJdTREpY1vzqKqZKvdp',
+      nonce: 'a4f3b2c1d0e5f678',
+      issuedAt: '2026-08-06T08:00:00.000Z',
+    });
+
+    const invalidUtf8Bytes = new TextEncoder().encode(message);
+    const placeholderIndex = invalidUtf8Bytes.indexOf('X'.charCodeAt(0));
+    expect(placeholderIndex).toBeGreaterThan(-1);
+    invalidUtf8Bytes[placeholderIndex] = 0xff;
+
+    const signatureBuffer = await globalThis.crypto.subtle.sign('Ed25519', keyPair.privateKey, invalidUtf8Bytes);
+
+    const result = await verifyEd25519({
+      account: { address: solanaAddress, publicKey: new Uint8Array(rawPublicKey) },
+      signedMessage: invalidUtf8Bytes,
+      signature: new Uint8Array(signatureBuffer),
+    });
+
+    expect(result.success).toBe(false);
+    expect(result.error).toContain('UTF-8');
   });
 });
 

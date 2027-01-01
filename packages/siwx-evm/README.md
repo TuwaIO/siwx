@@ -12,9 +12,9 @@
 - **Signing:** `createEvmSiwxSigner` turns a wagmi `Config` or a viem `WalletClient` into the `(message) => signature` function that `useSiwx` from [`@tuwaio/siwx-react`](https://siwx.docs.tuwa.io/packages/siwx-react) expects.
 - **EOA verification:** `verifyEip191` recovers the signer of a `personal_sign` signature and compares it with the message address. It runs locally, without RPC calls.
 - **Smart contract wallets:** `verifyEip1271` checks Safe, Coinbase Smart Wallet / Base Account and other ERC-4337 accounts with viem's `verifyMessage`: `isValidSignature` (EIP-1271) of a deployed account, or the ERC-6492 wrapper of an account that is not deployed yet, in one `eth_call`.
-- **Every chain:** `publicClient` is one viem `PublicClient`, used only for messages of its own chain, or a function that returns the client of a chain number. A contract wallet is always checked on the chain it signed for.
+- **Every chain:** `publicClient` is one viem `PublicClient`, used only for messages of its own chain, or a function that returns the client of a chain number. Create the clients with their `chain`: a client without one is not used. A contract wallet is always checked on the chain it signed for.
 - **Combined check:** `verifyEvmSignature` tries EIP-191 first and falls back to the contract wallet check when there is a client for the message chain; `result.method` (`eip191`, `eip1271` or `erc6492`) tells which one succeeded.
-- **No throwing:** every verifier parses the message, requires an `eip155` chain, checks the format, expiration and `notBefore` with `validateMessage`, and returns `{ success, data, error }`.
+- **No throwing:** every verifier parses the message as EIP-4361 has it, requires an `eip155` chain and the address in its EIP-55 form, checks the format, expiration and `notBefore` with `validateMessage`, and returns `{ success, data, error }`.
 
 ---
 
@@ -25,7 +25,7 @@ pnpm add @tuwaio/siwx-evm @tuwaio/siwx-core @tuwaio/orbit-core @wagmi/core viem
 ```
 
 > [!IMPORTANT]
-> `@tuwaio/siwx-core`, `viem` (>=2) and `@wagmi/core` (>=3) are peer dependencies and must be installed alongside `@tuwaio/siwx-evm`. `@wagmi/core` is needed even if you only sign with a viem `WalletClient`.
+> `@tuwaio/siwx-core` (^1.0.0), `@tuwaio/orbit-core` (^1.0.0), `viem` (2.x, from 2.38) and `@wagmi/core` (3.x) are peer dependencies and must be installed alongside `@tuwaio/siwx-evm`. `@wagmi/core` is needed even if you only sign with a viem `WalletClient`.
 
 ---
 
@@ -91,7 +91,7 @@ The package contacts no hosts of its own. `verifyEip1271`, and `verifyEvmSignatu
 
 ## 📚 API Reference
 
-Every export, with signatures and types generated from the source, is documented at **[siwx.docs.tuwa.io/packages/siwx-evm](https://siwx.docs.tuwa.io/packages/siwx-evm)**.
+Every public export, with signatures and types generated from the source, is documented at **[siwx.docs.tuwa.io/packages/siwx-evm](https://siwx.docs.tuwa.io/packages/siwx-evm)**. An export that is not listed there is internal to the TUWA packages and can change in a minor version.
 
 ## 📄 License
 

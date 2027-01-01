@@ -4,14 +4,16 @@
  * @module next
  */
 
-import type { SiwxVerificationPolicy } from '@tuwaio/siwx-core';
-import { generateNonce } from '@tuwaio/siwx-core';
+import type { ParsedSiwxMessage, SiwxVerificationPolicy } from '@tuwaio/siwx-core';
+import { generateNonce, parseMessage, validateMessage } from '@tuwaio/siwx-core';
 
+import { assertTrustedOrigins, isCrossSiteRequest } from './crossSite';
 import { assertSiwxJwtSettings, signSiwxJwt, siwxJwtSubject } from './jwt';
 import { createSiwxJwks } from './jwtKeys';
 import {
   createClearCookie,
   createSessionCookie,
+  isStoredSessionValid,
   issueStatelessDemoNonce,
   parseCookie,
   signStatelessDemoSession,
@@ -29,12 +31,32 @@ import type {
   StatelessDemoLimits,
 } from './types';
 
+/** Lifetime of the challenge nonces issued by the `/nonce` routes, in seconds. */
+const NONCE_TTL_SECONDS = 300;
+/** Default cap on in-memory consumed nonces tracked by the stateless demo handler within a nonce window. */
+const DEFAULT_MAX_DEMO_USED_NONCES = 10_000;
+/** Standard JSON response headers for sensitive auth responses that must never be cached by browsers or proxies. */
+const NO_STORE_JSON_HEADERS = {
+  'Content-Type': 'application/json',
+  'Cache-Control': 'no-store',
+} as const;
+
+/**
+ * Policy of the route handlers: a `SiwxVerificationPolicy` of `@tuwaio/siwx-core` that names the domain of your pages.
+ */
+export interface SiwxHandlerPolicy extends SiwxVerificationPolicy {
+  /**
+   * The domain of the pages that sign in here, one or several: the host with its port, as `location.host` gives it on
+   * the page. The handler accepts a message signed for these domains only, and is not created without one.
+   * @example "app.example.com"
+   * @example ["app.example.com", "localhost:3000"]
+   */
+  expectedDomain: string | string[];
+}
+
 /**
  * Options of {@link createSiwxApiHandler}.
  */
-/** Lifetime of the challenge nonces issued by the `/nonce` routes, in seconds. */
-const NONCE_TTL_SECONDS = 300;
-
 export interface SiwxApiHandlerOptions {
   /**
    * Durable session store shared by every server instance (your Redis or database implementation;
@@ -49,10 +71,17 @@ export interface SiwxApiHandlerOptions {
   nonceStore: SiwxNonceStore;
 
   /**
-   * Policy enforced by `POST /verify` (domain, URI, chains, timing). Set at least `expectedDomain`: without a policy
-   * the message domain is not checked.
+   * Policy enforced by `POST /verify` (domain, URI, chains, timing). `expectedDomain` is required.
    */
-  policy?: SiwxVerificationPolicy;
+  policy: SiwxHandlerPolicy;
+
+  /**
+   * Origins of other pages of yours that may sign in and out here, such as `https://admin.example.org`. A request that
+   * opens or ends a session is refused with 403 when it comes from a page of another site (see `isCrossSiteRequest`):
+   * the host of the request, `policy.expectedDomain` and the origin of `policy.expectedUri` are always yours, so this is
+   * needed only when the pages are on a host none of them names.
+   */
+  trustedOrigins?: string[];
 
   /**
    * Attributes of the session cookie. `maxAge` is replaced by the session TTL.
@@ -66,8 +95,9 @@ export interface SiwxApiHandlerOptions {
   verifyOptions?: Omit<ServerVerifyOptions, 'policy' | 'usedNonces'>;
 
   /**
-   * Session lifetime in seconds, used for the store record and the cookie `Max-Age`. Defaults to
-   * `cookieOptions.maxAge`, then to 604800 (7 days).
+   * Longest session lifetime in seconds, used for the store record and the cookie `Max-Age`. Defaults to
+   * `cookieOptions.maxAge`, then to 604800 (7 days). A session ends with the `expirationTime` of its message when that
+   * comes first; `useSiwx` from `@tuwaio/siwx-react` sets it to 24 hours by default.
    */
   ttlSeconds?: number;
   /**
@@ -89,10 +119,18 @@ export interface StatelessDemoSiwxHandlerOptions {
   signingSecret: string;
 
   /**
-   * Policy enforced by `POST /verify`. For the demo profile, set `expectedDomain`, `requireExpirationTime` and a
-   * short `maxSessionLifetimeSeconds`.
+   * Policy enforced by `POST /verify`. `expectedDomain` is required; for the demo profile set `requireExpirationTime`
+   * and a short `maxSessionLifetimeSeconds` too.
    */
-  policy?: SiwxVerificationPolicy;
+  policy: SiwxHandlerPolicy;
+
+  /**
+   * Origins of other pages of yours that may sign in and out here, such as `https://admin.example.org`. A request that
+   * opens or ends a session is refused with 403 when it comes from a page of another site (see `isCrossSiteRequest`):
+   * the host of the request, `policy.expectedDomain` and the origin of `policy.expectedUri` are always yours, so this is
+   * needed only when the pages are on a host none of them names.
+   */
+  trustedOrigins?: string[];
 
   /**
    * Attributes of the session cookie. `maxAge` is replaced by the token TTL.
@@ -110,10 +148,51 @@ export interface StatelessDemoSiwxHandlerOptions {
   verifyOptions?: Omit<ServerVerifyOptions, 'policy'>;
 
   /**
-   * Token and cookie lifetime in seconds. Defaults to `cookieOptions.maxAge`, then to 1800 (30 minutes). A message
-   * `expirationTime`, when present, sets the token expiry instead.
+   * Maximum token and cookie lifetime in seconds. Defaults to `cookieOptions.maxAge`, then to 1800 (30 minutes).
+   * A session ends with the `expirationTime` of its message when that comes first.
    */
   ttlSeconds?: number;
+}
+
+/**
+ * Refuses a handler that does not know the domain of its pages. A variable of the environment that is not set comes as
+ * `undefined` or as an empty text, also inside a list.
+ *
+ * @param factory - The name of the function that creates the handler.
+ * @param policy - The option as the app gave it.
+ * @throws {Error} If `expectedDomain` is missing, or one of its domains is empty.
+ */
+function assertExpectedDomain(factory: string, policy: SiwxVerificationPolicy | undefined): void {
+  const domains: unknown[] = [policy?.expectedDomain].flat();
+  if (domains.length > 0 && domains.every((domain) => typeof domain === 'string' && domain.trim() !== '')) return;
+  throw new Error(
+    `[SIWX-SERVER] ${factory} requires \`policy.expectedDomain\`: the domain of the pages that sign in, such as "app.example.com" or "localhost:3000".`,
+  );
+}
+
+/**
+ * Reads the body of a request as text, no further than `maxBytes`: the sender may name no length, or a wrong one.
+ *
+ * @param req - The request.
+ * @param maxBytes - The most bytes the body may take.
+ * @returns The text, or `null` for a body larger than that.
+ */
+async function readBody(req: Request, maxBytes: number): Promise<string | null> {
+  if (Number(req.headers.get('content-length')) > maxBytes) return null;
+  if (!req.body) return req.text();
+
+  const reader = req.body.getReader();
+  const decoder = new TextDecoder();
+  let text = '';
+  let size = 0;
+  for (;;) {
+    const { done, value } = await reader.read();
+    if (done) return text + decoder.decode();
+    size += value.byteLength;
+    // The rest stays unread and is not cancelled: a server that pushes the pieces as they come would throw on the next
+    if (size > maxBytes) return null;
+    text += decoder.decode(value, { stream: true });
+  }
 }
 
 /**
@@ -125,7 +204,8 @@ export interface StatelessDemoSiwxHandlerOptions {
  *   policy, consumes the nonce (so only nonces issued by `/nonce` are accepted, once), creates a session in
  *   `sessionStore`, sets the session ID as an `HttpOnly` cookie and returns the `SiwxSession` JSON.
  *   Responds 400 for a malformed body, 401 for a failed verification or nonce, 413 for a too large body.
- * - `GET …/session`: returns the stored session of the cookie, or `null`.
+ * - `GET …/session`: returns the stored session of the cookie, or `null` when there is none, it has expired or the
+ *   policy does not allow its domain or chain any more.
  * - `DELETE …/session` or `POST …/logout`: revokes the session in the store and clears the cookie.
  * - `GET …/token` (with the `jwt` option): signs a JWT for the session of the cookie with `signSiwxJwt` and returns
  *   `{ token, expiresAt }` with `Cache-Control: no-store`. Responds 401 when there is no session or it has expired.
@@ -133,12 +213,14 @@ export interface StatelessDemoSiwxHandlerOptions {
  * - `GET …/jwks` (with the `jwt` option): returns the JWKS of `jwt.signingKey` and `jwt.previousKeys` with
  *   `Cache-Control: public, max-age=300`. Give its URL to the services that verify the tokens.
  *
- * Other paths return 404; unexpected errors are logged with `console.error` and return 500.
+ * A request that opens or ends a session is answered 403 when a page of another site sent it (`isCrossSiteRequest`):
+ * your pages are those on the host of the request, on `policy.expectedDomain`, on the origin of `policy.expectedUri` or
+ * in `trustedOrigins`. Other paths return 404; unexpected errors are logged with `console.error` and return 500.
  *
  * @param options - Stores, policy, cookie, verification and JWT options.
  * @returns Route handlers to export as `GET`, `POST` and `DELETE`.
- * @throws {Error} If `sessionStore` or `nonceStore` is missing.
- * @throws {TypeError} If `jwt.issuer` is empty.
+ * @throws {Error} If `sessionStore`, `nonceStore` or `policy.expectedDomain` is missing.
+ * @throws {TypeError} If `jwt.issuer` is empty or an entry of `trustedOrigins` is no origin.
  * @throws {RangeError} If `jwt.ttlSeconds` is not an integer from 1 to 604800.
  *
  * @example
@@ -160,6 +242,8 @@ export function createSiwxApiHandler(options: SiwxApiHandlerOptions) {
   if (!options?.sessionStore || !options?.nonceStore) {
     throw new Error('[SIWX-SERVER] createSiwxApiHandler requires both `sessionStore` and `nonceStore`.');
   }
+  assertExpectedDomain('createSiwxApiHandler', options.policy);
+  assertTrustedOrigins(options.trustedOrigins);
 
   const cookieName = options.cookieOptions?.name || 'siwx-session-v2';
   const ttlSeconds = options.ttlSeconds ?? (options.cookieOptions?.maxAge || 60 * 60 * 24 * 7);
@@ -173,20 +257,31 @@ export function createSiwxApiHandler(options: SiwxApiHandlerOptions) {
       const pathParts = url.pathname.split('/').filter(Boolean);
       const action = pathParts[pathParts.length - 1] || '';
 
+      // A page of another site can make a browser send a form here, and the browser keeps the cookie of the answer: the
+      // visitor would be signed in as somebody else, or signed out. Reading the session or asking for a nonce sets none
+      if (req.method !== 'GET' && action !== 'nonce' && isCrossSiteRequest(req, options)) {
+        return new Response(JSON.stringify({ error: 'Request from another site' }), {
+          status: 403,
+          headers: { 'Content-Type': 'application/json' },
+        });
+      }
+
       // 1. GET /session -> Return current session from store
       if (req.method === 'GET' && action === 'session') {
         const sessionId = parseCookie(req.headers.get('cookie'), cookieName);
         if (!sessionId) {
           return new Response(JSON.stringify(null), {
             status: 200,
-            headers: { 'Content-Type': 'application/json' },
+            headers: NO_STORE_JSON_HEADERS,
           });
         }
 
         const record = await options.sessionStore.get(sessionId);
-        return new Response(JSON.stringify(record?.session ?? null), {
+        // Re-check expirationTime and active policy on read so expired or newly disallowed sessions are rejected immediately.
+        const session = isStoredSessionValid(record, options.policy) ? record.session : null;
+        return new Response(JSON.stringify(session), {
           status: 200,
-          headers: { 'Content-Type': 'application/json' },
+          headers: NO_STORE_JSON_HEADERS,
         });
       }
 
@@ -196,22 +291,14 @@ export function createSiwxApiHandler(options: SiwxApiHandlerOptions) {
         await options.nonceStore.issue({ nonce, ttlSeconds: NONCE_TTL_SECONDS });
         return new Response(JSON.stringify({ nonce }), {
           status: 200,
-          headers: { 'Content-Type': 'application/json' },
+          headers: NO_STORE_JSON_HEADERS,
         });
       }
 
       // 3. POST /verify -> Validate payload, atomically consume nonce, issue durable session
       if (req.method === 'POST' && action === 'verify') {
-        const contentLength = req.headers.get('content-length');
-        if (contentLength && parseInt(contentLength, 10) > maxPayloadBytes) {
-          return new Response(JSON.stringify({ error: 'Payload Too Large' }), {
-            status: 413,
-            headers: { 'Content-Type': 'application/json' },
-          });
-        }
-
-        const rawBody = await req.text();
-        if (rawBody.length > maxPayloadBytes) {
+        const rawBody = await readBody(req, maxPayloadBytes);
+        if (rawBody === null) {
           return new Response(JSON.stringify({ error: 'Payload Too Large' }), {
             status: 413,
             headers: { 'Content-Type': 'application/json' },
@@ -240,6 +327,38 @@ export function createSiwxApiHandler(options: SiwxApiHandlerOptions) {
           signature: rawParsed.signature,
         };
 
+        let parsed: ParsedSiwxMessage | undefined;
+        try {
+          parsed = parseMessage(payload.message);
+        } catch {
+          // Unparseable messages are rejected inside verifySiwxPayload before any signature or RPC work.
+        }
+
+        let consumedNonce: string | undefined;
+        if (parsed) {
+          const validation = validateMessage(parsed, {
+            skipExpiration: options.verifyOptions?.skipExpiration,
+            policy: options.policy,
+          });
+          if (!validation.valid) {
+            return new Response(JSON.stringify({ error: `Validation failed: ${validation.errors.join(', ')}` }), {
+              status: 401,
+              headers: { 'Content-Type': 'application/json' },
+            });
+          }
+
+          // Consume the nonce before signature verification so unissued or replayed nonces cannot trigger
+          // on-chain EIP-1271 / ERC-6492 eth_call requests via verifyOptions.publicClient.
+          const nonceConsumed = await options.nonceStore.consume({ nonce: parsed.nonce });
+          if (!nonceConsumed) {
+            return new Response(JSON.stringify({ error: 'Nonce replay detected or nonce expired' }), {
+              status: 401,
+              headers: { 'Content-Type': 'application/json' },
+            });
+          }
+          consumedNonce = parsed.nonce;
+        }
+
         const result = await verifySiwxPayload(payload, {
           ...options.verifyOptions,
           policy: options.policy,
@@ -252,28 +371,48 @@ export function createSiwxApiHandler(options: SiwxApiHandlerOptions) {
           });
         }
 
-        // Atomically consume nonce
-        const nonceConsumed = await options.nonceStore.consume({ nonce: result.data.nonce });
-        if (!nonceConsumed) {
-          return new Response(JSON.stringify({ error: 'Nonce replay detected or nonce expired' }), {
-            status: 401,
-            headers: { 'Content-Type': 'application/json' },
-          });
+        // Consume nonce if it was not already consumed above (e.g. mocked verifySiwxPayload).
+        if (consumedNonce !== result.data.nonce) {
+          const nonceConsumed = await options.nonceStore.consume({ nonce: result.data.nonce });
+          if (!nonceConsumed) {
+            return new Response(JSON.stringify({ error: 'Nonce replay detected or nonce expired' }), {
+              status: 401,
+              headers: { 'Content-Type': 'application/json' },
+            });
+          }
         }
 
         const session = toSession(result.data, result.method);
-        const record = await options.sessionStore.create({ session, ttlSeconds });
+        let effectiveTtlSeconds = ttlSeconds;
+        if (session.expirationTime !== undefined) {
+          const remainingMs = Date.parse(session.expirationTime) - Date.now();
+          if (!Number.isFinite(remainingMs) || remainingMs <= 0) {
+            return new Response(JSON.stringify({ error: 'Session expired' }), {
+              status: 401,
+              headers: { 'Content-Type': 'application/json' },
+            });
+          }
+          // Cap store TTL and cookie Max-Age to the signed message's expirationTime so the session cannot outlive it.
+          effectiveTtlSeconds = Math.min(ttlSeconds, Math.ceil(remainingMs / 1000));
+        }
+
+        const previousSessionId = parseCookie(req.headers.get('cookie'), cookieName);
+        const record = await options.sessionStore.create({ session, ttlSeconds: effectiveTtlSeconds });
+        // Revoke any prior session carried on the re-authenticating request so superseded session cookies cannot be reused.
+        if (previousSessionId && previousSessionId !== record.id) {
+          await options.sessionStore.revoke(previousSessionId);
+        }
 
         const cookieHeader = createSessionCookie(record.id, {
           ...options.cookieOptions,
           name: cookieName,
-          maxAge: ttlSeconds,
+          maxAge: effectiveTtlSeconds,
         });
 
         return new Response(JSON.stringify(session), {
           status: 200,
           headers: {
-            'Content-Type': 'application/json',
+            ...NO_STORE_JSON_HEADERS,
             'Set-Cookie': cookieHeader,
           },
         });
@@ -283,7 +422,7 @@ export function createSiwxApiHandler(options: SiwxApiHandlerOptions) {
       if (jwt && req.method === 'GET' && action === 'token') {
         const sessionId = parseCookie(req.headers.get('cookie'), cookieName);
         const record = sessionId ? await options.sessionStore.get(sessionId) : null;
-        if (!record) {
+        if (!isStoredSessionValid(record, options.policy)) {
           return new Response(JSON.stringify({ error: 'Not signed in' }), {
             status: 401,
             headers: { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' },
@@ -333,7 +472,7 @@ export function createSiwxApiHandler(options: SiwxApiHandlerOptions) {
         return new Response(JSON.stringify({ success: true }), {
           status: 200,
           headers: {
-            'Content-Type': 'application/json',
+            ...NO_STORE_JSON_HEADERS,
             'Set-Cookie': createClearCookie({ ...options.cookieOptions, name: cookieName }),
           },
         });
@@ -373,6 +512,8 @@ export function createSiwxApiHandler(options: SiwxApiHandlerOptions) {
  * - `GET …/session`: verifies the cookie token and returns the session, or `null`.
  * - `DELETE …/session` or `POST …/logout`: clears the cookie.
  *
+ * Refuses the pages of other sites with 403 like the durable handler (see `trustedOrigins`).
+ *
  * Security limits: used nonces are remembered in the memory of each server instance only, so with several instances
  * a signed message can be replayed on another instance within the 300-second nonce lifetime; tokens cannot be
  * revoked before they expire. Keep `requireExpirationTime` and a short `maxSessionLifetimeSeconds`.
@@ -381,7 +522,8 @@ export function createSiwxApiHandler(options: SiwxApiHandlerOptions) {
  *
  * @param options - Signing secret, policy, cookie, limits and verification options.
  * @returns Route handlers to export as `GET`, `POST` and `DELETE`.
- * @throws {Error} If `signingSecret` is missing or shorter than 32 characters.
+ * @throws {Error} If `signingSecret` is missing or shorter than 32 characters, or `policy.expectedDomain` is missing.
+ * @throws {TypeError} If an entry of `trustedOrigins` is no origin.
  *
  * @example
  * ```ts
@@ -405,12 +547,21 @@ export function createStatelessDemoSiwxHandler(options: StatelessDemoSiwxHandler
       '[SIWX-SERVER] createStatelessDemoSiwxHandler requires a `signingSecret` of at least 32 characters.',
     );
   }
+  assertExpectedDomain('createStatelessDemoSiwxHandler', options.policy);
+  assertTrustedOrigins(options.trustedOrigins);
 
   const cookieName = options.cookieOptions?.name || 'siwx-session-v2';
   const ttlSeconds = options.ttlSeconds ?? (options.cookieOptions?.maxAge || 1800); // 30 minutes default
-  const maxPayloadBytes = options.demoLimits?.maxTransactionPayloadBytes ?? 65536; // 64 KB default request boundary limit
+  const maxPayloadBytes = options.demoLimits?.maxBodyBytes ?? 65536; // 64 KB default request boundary limit
+  // Fall back to the finite default cap if maxUsedNonces is non-finite so NaN/Infinity cannot disable memory bounds.
+  const rawMaxUsedNonces = options.demoLimits?.maxUsedNonces;
+  const maxUsedNonces =
+    typeof rawMaxUsedNonces === 'number' && Number.isFinite(rawMaxUsedNonces)
+      ? Math.max(1, Math.floor(rawMaxUsedNonces))
+      : DEFAULT_MAX_DEMO_USED_NONCES;
 
   // Nonces accepted by this handler instance, kept until they expire. Stateless nonces are otherwise reusable.
+  // Bounded to maxUsedNonces and fail-closed when full so an attacker cannot force replay via eviction or exhaust memory.
   const usedNonces = new Map<string, number>();
   const consumeNonce = (nonce: string): boolean => {
     const now = Date.now();
@@ -418,6 +569,7 @@ export function createStatelessDemoSiwxHandler(options: StatelessDemoSiwxHandler
       if (expiresAt < now) usedNonces.delete(usedNonce);
     }
     if (usedNonces.has(nonce)) return false;
+    if (usedNonces.size >= maxUsedNonces) return false;
     usedNonces.set(nonce, now + NONCE_TTL_SECONDS * 1000);
     return true;
   };
@@ -428,20 +580,29 @@ export function createStatelessDemoSiwxHandler(options: StatelessDemoSiwxHandler
       const pathParts = url.pathname.split('/').filter(Boolean);
       const action = pathParts[pathParts.length - 1] || '';
 
+      // A page of another site can make a browser send a form here, and the browser keeps the cookie of the answer: the
+      // visitor would be signed in as somebody else, or signed out. Reading the session or asking for a nonce sets none
+      if (req.method !== 'GET' && action !== 'nonce' && isCrossSiteRequest(req, options)) {
+        return new Response(JSON.stringify({ error: 'Request from another site' }), {
+          status: 403,
+          headers: { 'Content-Type': 'application/json' },
+        });
+      }
+
       // 1. GET /session -> Verify signed cookie and return session
       if (req.method === 'GET' && action === 'session') {
         const token = parseCookie(req.headers.get('cookie'), cookieName);
         if (!token) {
           return new Response(JSON.stringify(null), {
             status: 200,
-            headers: { 'Content-Type': 'application/json' },
+            headers: NO_STORE_JSON_HEADERS,
           });
         }
 
         const session = await verifyStatelessDemoSession(token, options.signingSecret, options.policy);
         return new Response(JSON.stringify(session), {
           status: 200,
-          headers: { 'Content-Type': 'application/json' },
+          headers: NO_STORE_JSON_HEADERS,
         });
       }
 
@@ -450,22 +611,14 @@ export function createStatelessDemoSiwxHandler(options: StatelessDemoSiwxHandler
         const nonce = await issueStatelessDemoNonce(options.signingSecret, NONCE_TTL_SECONDS);
         return new Response(JSON.stringify({ nonce }), {
           status: 200,
-          headers: { 'Content-Type': 'application/json' },
+          headers: NO_STORE_JSON_HEADERS,
         });
       }
 
       // 3. POST /verify -> Validate payload and issue signed demo token
       if (req.method === 'POST' && action === 'verify') {
-        const contentLength = req.headers.get('content-length');
-        if (contentLength && parseInt(contentLength, 10) > maxPayloadBytes) {
-          return new Response(JSON.stringify({ error: 'Payload Too Large' }), {
-            status: 413,
-            headers: { 'Content-Type': 'application/json' },
-          });
-        }
-
-        const rawBody = await req.text();
-        if (rawBody.length > maxPayloadBytes) {
+        const rawBody = await readBody(req, maxPayloadBytes);
+        if (rawBody === null) {
           return new Response(JSON.stringify({ error: 'Payload Too Large' }), {
             status: 413,
             headers: { 'Content-Type': 'application/json' },
@@ -494,6 +647,38 @@ export function createStatelessDemoSiwxHandler(options: StatelessDemoSiwxHandler
           signature: rawParsed.signature,
         };
 
+        let parsed: ParsedSiwxMessage | undefined;
+        try {
+          parsed = parseMessage(payload.message);
+        } catch {
+          // Unparseable messages are rejected inside verifySiwxPayload before any signature or RPC work.
+        }
+
+        let consumedNonce: string | undefined;
+        if (parsed) {
+          const validation = validateMessage(parsed, {
+            skipExpiration: options.verifyOptions?.skipExpiration,
+            policy: options.policy,
+          });
+          if (!validation.valid) {
+            return new Response(JSON.stringify({ error: `Validation failed: ${validation.errors.join(', ')}` }), {
+              status: 401,
+              headers: { 'Content-Type': 'application/json' },
+            });
+          }
+
+          // Validate and consume the stateless nonce before signature verification so unissued or replayed
+          // nonces cannot trigger on-chain EIP-1271 / ERC-6492 eth_call requests.
+          const isNonceValid = await verifyStatelessDemoNonce(parsed.nonce, options.signingSecret);
+          if (!isNonceValid || !consumeNonce(parsed.nonce)) {
+            return new Response(JSON.stringify({ error: 'Nonce replay detected or nonce expired' }), {
+              status: 401,
+              headers: { 'Content-Type': 'application/json' },
+            });
+          }
+          consumedNonce = parsed.nonce;
+        }
+
         const result = await verifySiwxPayload(payload, {
           ...options.verifyOptions,
           policy: options.policy,
@@ -506,28 +691,43 @@ export function createStatelessDemoSiwxHandler(options: StatelessDemoSiwxHandler
           });
         }
 
-        // Accept only nonces issued by /nonce that have not expired, once per handler instance
-        const isNonceValid = await verifyStatelessDemoNonce(result.data.nonce, options.signingSecret);
-        if (!isNonceValid || !consumeNonce(result.data.nonce)) {
-          return new Response(JSON.stringify({ error: 'Nonce replay detected or nonce expired' }), {
-            status: 401,
-            headers: { 'Content-Type': 'application/json' },
-          });
+        // Accept only nonces issued by /nonce that have not expired, once per handler instance.
+        if (consumedNonce !== result.data.nonce) {
+          const isNonceValid = await verifyStatelessDemoNonce(result.data.nonce, options.signingSecret);
+          if (!isNonceValid || !consumeNonce(result.data.nonce)) {
+            return new Response(JSON.stringify({ error: 'Nonce replay detected or nonce expired' }), {
+              status: 401,
+              headers: { 'Content-Type': 'application/json' },
+            });
+          }
         }
 
         const session = toSession(result.data);
-        const signedToken = await signStatelessDemoSession(session, options.signingSecret, ttlSeconds);
+        let effectiveTtlSeconds = ttlSeconds;
+        if (session.expirationTime !== undefined) {
+          const remainingMs = Date.parse(session.expirationTime) - Date.now();
+          if (!Number.isFinite(remainingMs) || remainingMs <= 0) {
+            return new Response(JSON.stringify({ error: 'Session expired' }), {
+              status: 401,
+              headers: { 'Content-Type': 'application/json' },
+            });
+          }
+          // Cap token and cookie lifetime to the earlier of session.expirationTime and ttlSeconds.
+          effectiveTtlSeconds = Math.min(ttlSeconds, Math.ceil(remainingMs / 1000));
+        }
+
+        const signedToken = await signStatelessDemoSession(session, options.signingSecret, effectiveTtlSeconds);
 
         const cookieHeader = createSessionCookie(signedToken, {
           ...options.cookieOptions,
           name: cookieName,
-          maxAge: ttlSeconds,
+          maxAge: effectiveTtlSeconds,
         });
 
         return new Response(JSON.stringify(session), {
           status: 200,
           headers: {
-            'Content-Type': 'application/json',
+            ...NO_STORE_JSON_HEADERS,
             'Set-Cookie': cookieHeader,
           },
         });
@@ -538,7 +738,7 @@ export function createStatelessDemoSiwxHandler(options: StatelessDemoSiwxHandler
         return new Response(JSON.stringify({ success: true }), {
           status: 200,
           headers: {
-            'Content-Type': 'application/json',
+            ...NO_STORE_JSON_HEADERS,
             'Set-Cookie': createClearCookie({ ...options.cookieOptions, name: cookieName }),
           },
         });

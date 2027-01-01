@@ -11,10 +11,8 @@ Base class of every SIWX error. Extends the native `Error` with a machine-readab
 
 ## Extended by
 
-- [`SiwxExpiredSessionError`](/packages/siwx-core/classes/SiwxExpiredSessionError.md)
 - [`SiwxNonceReplayError`](/packages/siwx-core/classes/SiwxNonceReplayError.md)
 - [`SiwxParseError`](/packages/siwx-core/classes/SiwxParseError.md)
-- [`SiwxPolicyViolationError`](/packages/siwx-core/classes/SiwxPolicyViolationError.md)
 - [`SiwxUnsupportedNamespaceError`](/packages/siwx-core/classes/SiwxUnsupportedNamespaceError.md)
 - [`SiwxValidationError`](/packages/siwx-core/classes/SiwxValidationError.md)
 - [`SiwxVerificationError`](/packages/siwx-core/classes/SiwxVerificationError.md)

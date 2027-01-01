@@ -20,7 +20,7 @@ The CAIP-2 chain ID of a message or session.
 
 readonly `string`[]
 
-The allowed CAIP-2 chain IDs. Missing or empty allows every chain.
+The allowed CAIP-2 chain IDs. Without a list every chain is allowed, with an empty one none.
 
 ## Returns
 
